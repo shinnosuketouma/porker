@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>プリフロップ カンペ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #ffffff;
+        --fg: #09090b;
+        --muted-fg: #71717a;
+        --card: #ffffff;
+        --border: #e4e4e7;
+        --muted: #f4f4f5;
+        --muted-2: #fafafa;
+        --accent: #09090b;
+        --accent-fg: #fafafa;
+        --raise: #e5484d;
+        --fold: #2f6b7a;
+        --limp: #4caf50;
+        --kp: #facc15;
+        --shadow: 0 1px 2px rgba(0,0,0,.05);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #09090b;
+          --fg: #fafafa;
+          --muted-fg: #a1a1aa;
+          --card: #101012;
+          --border: #27272a;
+          --muted: #18181b;
+          --muted-2: #131315;
+          --accent: #fafafa;
+          --accent-fg: #09090b;
+          --shadow: 0 1px 2px rgba(0,0,0,.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: "Inter", "Noto Sans JP", -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+        font-size: 15px;
+        line-height: 1.55;
+      }
+      main { max-width: 640px; margin: 0 auto; padding: 0 14px 28px; }
+
+      /* ---------- Tabs (shadcn Tabs 風) ---------- */
+      .tabbar {
+        position: sticky; top: 0; z-index: 20;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(8px);
+        padding: 10px 14px 8px;
+        margin: 0 -14px;
+        border-bottom: 1px solid var(--border);
+      }
+      .tabbar-inner { max-width: 640px; margin: 0 auto; }
+      .tabs {
+        display: flex; gap: 2px;
+        background: var(--muted);
+        border-radius: 10px;
+        padding: 3px;
+      }
+      .tab {
+        flex: 1 1 0; min-width: 0;
+        min-height: 40px;
+        border: 0; border-radius: 7px;
+        background: transparent; color: var(--muted-fg);
+        font: inherit; font-size: 12.5px; font-weight: 600;
+        padding: 6px 2px; cursor: pointer;
+        white-space: nowrap;
+        transition: background .12s, color .12s;
+      }
+      .tab[aria-selected="true"] {
+        background: var(--card); color: var(--fg);
+        box-shadow: var(--shadow);
+      }
+      .premise {
+        margin-top: 8px; font-size: 11px; color: var(--muted-fg);
+        display: flex; flex-wrap: wrap; gap: 4px 10px;
+      }
+      .premise b { color: var(--fg); font-weight: 600; }
+
+      /* ---------- Position chips ---------- */
+      .chips { display: flex; gap: 6px; margin: 14px 0 12px; }
+      .chip {
+        flex: 1 1 0; min-height: 44px;
+        border: 1px solid var(--border); border-radius: 9px;
+        background: var(--card); color: var(--fg);
+        font: inherit; font-size: 14px; font-weight: 700;
+        cursor: pointer; box-shadow: var(--shadow);
+      }
+      .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+      .chip small { display: block; font-size: 10px; font-weight: 500; opacity: .65; }
+
+      /* ---------- Cards ---------- */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        padding: 14px;
+        margin-bottom: 12px;
+      }
+      .card h2 {
+        font-size: 13px; font-weight: 700; margin: 0 0 10px;
+        display: flex; align-items: center; gap: 8px;
+      }
+      .card h2 .tag {
+        font-size: 10.5px; font-weight: 600; color: var(--muted-fg);
+        border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px;
+      }
+      .card p { margin: 0 0 8px; }
+      .card p:last-child { margin-bottom: 0; }
+      ul.tight { margin: 0; padding-left: 18px; }
+      ul.tight li { margin: 3px 0; }
+      .small { font-size: 12.5px; color: var(--muted-fg); }
+      strong.hl { font-weight: 700; }
+
+      /* stat row */
+      .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+      .stats.two { grid-template-columns: repeat(2, 1fr); }
+      .stat {
+        border: 1px solid var(--border); border-radius: 10px;
+        background: var(--muted-2); padding: 8px 10px; text-align: center;
+      }
+      .stat .k { font-size: 10.5px; color: var(--muted-fg); font-weight: 600; letter-spacing: .02em; }
+      .stat .v { font-size: 19px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+      .stat .v.sm { font-size: 15px; padding-top: 3px; }
+
+      /* key/value rows */
+      .kv { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); }
+      .kv:first-of-type { border-top: 0; padding-top: 0; }
+      .kv .k { color: var(--muted-fg); font-size: 13px; flex-shrink: 0; }
+      .kv .v { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+      /* hand chips */
+      .hands { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 2px; }
+      .hand {
+        font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+        border: 1px solid var(--border); background: var(--muted-2);
+        border-radius: 6px; padding: 2px 8px; min-height: 26px; line-height: 22px;
+      }
+      .hand.hot { background: var(--raise); border-color: var(--raise); color: #fff; }
+      .hand.cool { background: var(--fold); border-color: var(--fold); color: #fff; }
+
+      /* ---------- Range grid ---------- */
+      .grid-wrap { margin: 2px 0 8px; }
+      .rgrid {
+        display: grid; grid-template-columns: repeat(13, 1fr); gap: 1px;
+        background: #18181b; border: 1px solid #18181b; border-radius: 6px; overflow: hidden;
+      }
+      .cell {
+        position: relative; aspect-ratio: 1 / 1;
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; font-weight: 600;
+        font-size: clamp(6px, 1.85vw, 10.5px);
+        letter-spacing: -.02em;
+        text-shadow: 0 0 3px rgba(0,0,0,.35);
+        user-select: none;
+      }
+      .cell.kp { box-shadow: inset 0 0 0 2px var(--kp); z-index: 1; }
+      .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--muted-fg); margin-top: 8px; }
+      .legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+      .sw.r { background: var(--raise); } .sw.f { background: var(--fold); } .sw.k { background: var(--kp); } .sw.l { background: var(--limp); }
+
+      .note {
+        font-size: 11.5px; color: var(--muted-fg);
+        border-top: 1px solid var(--border); padding-top: 10px; margin-top: 2px;
+      }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- ======= Tab bar ======= -->
+      <div class="tabbar">
+        <div class="tabbar-inner">
+          <div class="tabs" role="tablist" aria-label="場面">
+            <button class="tab" role="tab" data-tab="open" aria-selected="true">オープン</button>
+            <button class="tab" role="tab" data-tab="vsopen" aria-selected="false">vs Open</button>
+            <button class="tab" role="tab" data-tab="bb" aria-selected="false">BB守備</button>
+            <button class="tab" role="tab" data-tab="vs3bet" aria-selected="false">vs 3bet</button>
+            <button class="tab" role="tab" data-tab="four" aria-selected="false">4bet・SQ</button>
+          </div>
+          <div class="premise">
+            <span><b>6max</b> 100bb</span><span>50NL GTO vs GTO</span><span>rake 5% / cap 4bb</span><span>Anteありは別物</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======= Panel: Open ======= -->
+      <section id="panel-open" role="tabpanel">
+        <div class="chips" id="pos-chips" aria-label="ポジション"></div>
+        <div id="pos-body"></div>
+
+        <div class="card">
+          <h2>オープンの共通ルール</h2>
+          <ul class="tight">
+            <li><strong class="hl">AXs は全ポジションからオープン可</strong></li>
+            <li>ポケットは全て候補。ただし <strong class="hl">55以下はEPほど頻度が低い</strong></li>
+            <li><strong class="hl">Key Pocket ＝ 後ろの人数 ＋ 5</strong> のポケット。そこから左に山＋1つ右に縦線、その内側が参加レンジ</li>
+            <li>SBはリンプしない。<strong class="hl">BTNと同じ</strong>と覚えてよい</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>サイズ早見</h2>
+          <div class="kv"><span class="k">3bet（IP）</span><span class="v">オープンの約3倍</span></div>
+          <div class="kv"><span class="k">3bet（SB）</span><span class="v">約4〜5倍</span></div>
+          <div class="kv"><span class="k">3bet（BB）</span><span class="v">約5〜6倍</span></div>
+          <div class="kv"><span class="k">4bet（IP / OOP）</span><span class="v">2〜2.2倍 / 2.5〜2.8倍</span></div>
+          <div class="kv"><span class="k">5bet</span><span class="v">基本オールイン</span></div>
+        </div>
+      </section>
+
+      <!-- ======= Panel: vs Open ======= -->
+      <section id="panel-vsopen" role="tabpanel" hidden>
+        <div class="card" style="margin-top:14px">
+          <h2>コールドコール <span class="tag">基本はBTNだけ</span></h2>
+          <p>CCは「レイズできない弱いハンド」ではなく、<strong class="hl">レイズできるほど強いが、4betされるともったいないハンド</strong>を回すもの。</p>
+          <div class="hands">
+            <span class="hand">XTs</span><span class="hand">XJs</span>
+            <span class="hand">QQ以下のポケット</span><span class="hand">45sまでのスーコネ</span>
+            <span class="hand">AXs 全部（頻度）</span>
+          </div>
+          <ul class="tight" style="margin-top:8px">
+            <li>オフスートは基本コールしない（例外は <strong class="hl">AQo / AKo</strong> 程度）</li>
+            <li>HJ・CO・SBのCCはポストフロップが難しく、上級者でも採用は慎重</li>
+            <li>CC後にスクイーズが入り、オリジナルがレイズしなければ QQ / AKo でオールイン（<strong class="hl">NY Back Raise</strong>）用に最強格の一部もコールに残す</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>Linear 3bet <span class="tag">BB以外から</span></h2>
+          <p class="small" style="margin-bottom:4px">3bet適正ハンド</p>
+          <div class="hands">
+            <span class="hand hot">Q以上のオフスート2枚</span>
+            <span class="hand hot">T以上のスーテッド2枚</span>
+            <span class="hand hot">88+ ポケット</span>
+          </div>
+          <p class="small" style="margin:10px 0 4px">3bet候補ハンド</p>
+          <div class="hands">
+            <span class="hand">AXs 全部</span><span class="hand">X9s</span>
+            <span class="hand">AJo</span><span class="hand">ATo</span><span class="hand">KJo</span>
+            <span class="hand">88以下のポケット</span>
+          </div>
+          <ul class="tight" style="margin-top:8px">
+            <li>相手がEPなら固め、LPなら広めに。CCがいる場合はCCレンジの上に被せる</li>
+            <li>スーテッドコネクターは100bbでは思ったより入れない</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>3betサイズ</h2>
+          <div class="kv"><span class="k">IPから</span><span class="v">オープンの約3倍</span></div>
+          <div class="kv"><span class="k">SBから</span><span class="v">約4〜5倍</span></div>
+          <div class="kv"><span class="k">BBから</span><span class="v">約5〜6倍</span></div>
+        </div>
+      </section>
+
+      <!-- ======= Panel: BB ======= -->
+      <section id="panel-bb" role="tabpanel" hidden>
+        <div class="card" style="margin-top:14px">
+          <h2>BBディフェンスは Polar 3bet</h2>
+          <p>すでに1bb出している＋広くコールしたいので、3betは<strong class="hl">バリューとブラフに分けた Polar 構造</strong>になる。BTNオープンには<strong class="hl">3回に1回以上レイズ</strong>して対抗する。</p>
+          <p class="small">強いハンドを片っ端から3betすると残りのコールレンジが弱くなりすぎるため、「3betできるレベル」はコールに回すのが要点。</p>
+        </div>
+
+        <div class="card">
+          <h2>Value 3bet <span class="tag">狭い</span></h2>
+          <div class="hands">
+            <span class="hand hot">TT+</span><span class="hand hot">AJs+</span><span class="hand hot">AQo+</span>
+          </div>
+          <p class="small">「3betしないともったいない」ものだけ。Linear 3betの適正よりかなり強い範囲。</p>
+        </div>
+
+        <div class="card">
+          <h2>Bluff 3bet <span class="tag">代表ハンド</span></h2>
+          <div class="hands">
+            <span class="hand cool">スーテッドコネクター</span>
+            <span class="hand cool">A5s</span><span class="hand cool">A4s</span>
+            <span class="hand cool">相手のopen下限のスーテッド</span>
+          </div>
+          <ul class="tight" style="margin-top:8px">
+            <li>EP相手： <strong class="hl">KTo+ / ATo以下</strong> あたり</li>
+            <li>LP相手： コールしうる<strong class="hl">全オフスート＋Axo</strong>をレイズしてよい</li>
+            <li>考え方： まず相手のオープンレンジを思い浮かべ、その下限スーテッドをブラフに採用</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>コールの下限 <span class="tag">ポジションで大差なし</span></h2>
+          <div class="kv"><span class="k">オフスート</span><span class="v">9〜T以上の2枚</span></div>
+          <div class="kv"><span class="k">スーテッド</span><span class="v">T5s付近まで</span></div>
+          <div class="kv"><span class="k">オフコネクター</span><span class="v">頻度で参加</span></div>
+        </div>
+
+        <div class="card">
+          <h2>Over Call（Odds Call）</h2>
+          <ul class="tight">
+            <li>UTGの <strong class="hl">2bb のような安いオープン</strong>には、Bluff 3betの外側にも「フロップ3枚見るだけで利益」のコールが広がる</li>
+            <li>オープンが <strong class="hl">2.5bb になると激減</strong>する</li>
+            <li>Over Callを広げるなら Value 3betは狭め直す（強いハンドもコールに入れて守る）</li>
+            <li>UTGの3bbオープンにはUTGレンジ程度で対抗。オッズに合わないOdds Callはしない</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>BBの3betサイズ</h2>
+          <div class="kv"><span class="k">BBから</span><span class="v">オープンの約5〜6倍</span></div>
+          <p class="small">例： HJ 2bb オープン → BBは 12.3bb へレイズ。</p>
+        </div>
+      </section>
+
+      <!-- ======= Panel: vs 3bet ======= -->
+      <section id="panel-vs3bet" role="tabpanel" hidden>
+        <div class="card" style="margin-top:14px">
+          <h2>4betも Polar <span class="tag">多くの人は4bet過少</span></h2>
+          <p>3betを受けたらコールもあるため、4betはBB同様にPolarになる。頻度では<strong class="hl">コールよりレイズが多い</strong>場面もある（UTG vs HJ）。</p>
+          <div class="kv"><span class="k">4betサイズ IP</span><span class="v">3betの2〜2.2倍</span></div>
+          <div class="kv"><span class="k">4betサイズ OOP</span><span class="v">2.5〜2.8倍</span></div>
+        </div>
+
+        <div class="card">
+          <h2>Value 4bet</h2>
+          <div class="hands">
+            <span class="hand hot">QQ+</span><span class="hand hot">AKo</span>
+          </div>
+          <ul class="tight" style="margin-top:8px">
+            <li>QQ+ は基本4bet以上。AKoも4bet寄り</li>
+            <li><strong class="hl">QQ と AK は4betジャム（オールイン）</strong>がよく選ばれる</li>
+            <li>JJ〜88 はどちらでも構わないライン</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>Bluff 4bet <span class="tag">代表はこの4つ</span></h2>
+          <div class="hands">
+            <span class="hand cool">ATs</span><span class="hand cool">AJs</span>
+            <span class="hand cool">KTs</span><span class="hand cool">KJs</span>
+          </div>
+          <ul class="tight" style="margin-top:8px">
+            <li><strong class="hl">AQo は4betするかフォールド</strong>。オフスートは基本コールしない</li>
+            <li>A5s は fold / call / raise の混合でどれでもよい</li>
+            <li>QJs・QTs などの QXs は大体フォールド</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>コールと「ポケットの逆転現象」</h2>
+          <ul class="tight">
+            <li>コールは 4betレンジの間 ＋ ポケットが中心</li>
+            <li><strong class="hl">オープン頻度が低いポケットほど高頻度でコール</strong>し、頻度が高いポケットほど低頻度でコールする</li>
+            <li>理由： 20%でオープンしたハンドを20%でコールすると 20%×20%＝<strong class="hl">4%</strong>しか残らず偏るため</li>
+            <li>結果、<strong class="hl">弱いポケットの方が88等のミドルポケットよりコールしやすい</strong>逆転が起きる</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ======= Panel: 4bet / Squeeze ======= -->
+      <section id="panel-four" role="tabpanel" hidden>
+        <div class="card" style="margin-top:14px">
+          <h2>Cold 4bet <span class="tag">超激強のみ</span></h2>
+          <p>自分より前に3betまで入ったら、<strong class="hl">超最強ハンドでレイズするだけ</strong>にする。</p>
+          <div class="hands">
+            <span class="hand hot">QQ+</span><span class="hand hot">AKo</span>
+            <span class="hand hot">Q以上のスーテッド2枚</span>
+          </div>
+          <ul class="tight" style="margin-top:8px">
+            <li><strong class="hl">AQo は降りた方がよい</strong>ことが多い</li>
+            <li>サイズは通常の4betと同じでよい（100bbでは少し小さめになりやすい）</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>vs 4bet</h2>
+          <div class="hands">
+            <span class="hand hot">QQ+ オールイン</span>
+            <span class="hand">AK・KK はほぼピュア</span>
+            <span class="hand cool">ブラフ A5s / A4s</span>
+          </div>
+          <ul class="tight" style="margin-top:8px">
+            <li>4bet額が安いので<strong class="hl">コールはかなり広く</strong>取る（vs 3betのコールレンジと大差なし）</li>
+            <li>オールインされたら <strong class="hl">AK＋強いポケット</strong>で対抗</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>5bet</h2>
+          <p><strong class="hl">基本オールイン一択。</strong>例外的に AA＋弱いハンドのPolarでミニ5bet（約2倍）を行うことがまれにあるが、自信がなければ 5bet＝オールインでよい。</p>
+        </div>
+
+        <div class="card">
+          <h2>スクイーズ <span class="tag">CCが入った場面でレイズ</span></h2>
+          <ul class="tight">
+            <li>基本レンジ ＝ レンジ表<strong class="hl">左上の長方形</strong>の範囲</li>
+            <li>SBなら<strong class="hl">ポケット</strong>を、BBなら<strong class="hl">スーテッドコネクター</strong>を付け加える</li>
+            <li>サイズ ＝ <strong class="hl">本来のレイズ額 ＋ CCによって増えたbb数</strong></li>
+            <li>例： HJ 2bb → BTNコール → BB 13.5bb ／ UTG 2bb → CO・BTNコール → SB 15bb</li>
+            <li>長方形部分を持っているときはかなり高頻度でスクイーズする</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>3bet横コール（3CC）</h2>
+          <p>3bettorがいる場面で第三者がコールするレンジは<strong class="hl">基本的にない</strong>。やらないのが原則。</p>
+        </div>
+      </section>
+
+      <p class="note">出典： GTO Wizard 6max / 100bb / 50NL（GTO vs GTO）ソリューションの要点。全ポジションのグリッドは元記事のレンジ表画像から再構築したもので、頻度は色割合からの読み取りによる近似値です。SBの緑はリンプ頻度を表します。</p>
+    </main>
+
+    <script>
+      var RANKS = ["A","K","Q","J","T","9","8","7","6","5","4","3","2"];
+
+      var UTG = [
+        [1,1,1,1,1,1,1,1,1,1,1,1,0.85],
+        [1,1,1,1,1,1,1,0.6,0.4,0.45,0,0,0],
+        [1,1,1,1,1,0.15,0,0,0,0,0,0,0],
+        [1,1,0.35,1,1,1,0.1,0,0,0,0,0,0],
+        [0,0,0,0,1,1,0,0,0,0,0,0,0],
+        [0,0,0,0,0,1,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0.9,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,1,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0,1,0.6,0,0,0],
+        [0,0,0,0,0,0,0,0,0,0.5,0.15,0,0],
+        [0,0,0,0,0,0,0,0,0,0,0.45,0,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0.25,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0.3]
+      ];
+      var BTN = [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,0.9],
+        [1,1,1,1,1,1,1,1,1,1,1,0,0],
+        [1,1,1,1,1,1,1,1,1,0,0,0,0],
+        [1,1,1,1,1,1,1,1,1,0,0,0,0],
+        [1,0.6,0,0.4,0.55,0,1,1,1,0,0,0,0],
+        [1,1,0,0,0,1,0.35,1,1,0.7,0,0,0],
+        [1,0,0,0,0,0,0,0,1,1,0,0,0],
+        [1,0,0,0,0,0,0,0,0,1,1,0,0],
+        [1,0,0,0,0,0,0,0,0,0,1,0,0],
+        [0.7,0,0,0,0,0,0,0,0,0,0,1,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0.65]
+      ];
+
+      var HJ = [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,0.95,0,0,0],
+        [1,1,1,1,1,1,0.85,0,0,0,0,0,0],
+        [1,1,1,1,1,1,0.05,0,0,0,0,0,0],
+        [1,0.75,0.25,0.25,1,1,0.65,0,0,0,0,0,0],
+        [0.55,0,0,0,0,1,0.8,0,0,0,0,0,0],
+        [0,0,0,0,0,0,1,0.1,0,0,0,0,0],
+        [0,0,0,0,0,0,0,1,0.05,0,0,0,0],
+        [0,0,0,0,0,0,0,0,1,0.05,0,0,0],
+        [0,0,0,0,0,0,0,0,0,1,0.05,0,0],
+        [0,0,0,0,0,0,0,0,0,0,0.45,0,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0.2,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0.2]
+      ];
+      var CO = [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,0.55],
+        [1,1,1,1,1,1,1,1,1,1,0,0,0],
+        [1,1,1,1,1,1,1,1,0.05,0,0,0,0],
+        [1,1,1,1,1,1,1,0.2,0,0,0,0,0],
+        [1,0.15,0,0.05,0,1,1,1,0,0,0,0,0],
+        [1,0,0,0,0,0,1,0.75,0,0,0,0,0],
+        [0,0,0,0,0,0,0,1,0.2,0,0,0,0],
+        [0,0,0,0,0,0,0,0,1,0.15,0,0,0],
+        [0.8,0,0,0,0,0,0,0,0,1,0.15,0,0],
+        [0,0,0,0,0,0,0,0,0,0,1,0,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0.3,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0.3]
+      ];
+      /* SBは [レイズ, リンプ] のペア表記（単独の数値はリンプなし） */
+      var SB = [
+        [1,1,1,1,1,[0.85,0.15],[0.8,0.2],[0.75,0.25],[0.7,0.3],[0.7,0.3],[0.75,0.25],[0.6,0.4],[0.9,0.1]],
+        [[0.9,0.1],[0.9,0.1],[0.95,0.05],1,[0.8,0.2],[0.8,0.2],[0.75,0.25],[0.85,0.15],[0.95,0.05],[0.9,0.1],[0.9,0.1],[0.95,0.05],1],
+        [[0.95,0.05],[0.8,0.2],[0.9,0.1],[0.75,0.25],[0.65,0.35],[0.7,0.3],[0.9,0.1],[0.9,0.1],[0.95,0.05],[0.9,0.1],[0.9,0.1],[0.9,0.1],[0.8,0.2]],
+        [[0.85,0.15],[0.8,0.2],[0.85,0.15],[0.9,0.1],[0.65,0.35],[0.7,0.3],[0.85,0.15],[0.95,0.05],[0.9,0.1],[0.85,0.15],[0.7,0.3],[0.5,0.5],[0,0.2]],
+        [[0.85,0.15],[0.85,0.15],[0.85,0.15],[0.85,0.15],[0.9,0.1],[0.7,0.3],[0.75,0.25],[0.95,0.05],[0.95,0.05],[0.35,0.65],[0,0.15],0,0],
+        [1,[0.8,0.2],[0.75,0.25],[0.7,0.3],[0.8,0.2],[0.75,0.25],[0.75,0.25],[0.95,0.05],[0.9,0.1],[0.45,0.55],0,0,0],
+        [[0.95,0.05],[0.6,0.4],[0.3,0.45],[0.3,0.3],[0.65,0.35],[0.65,0.35],[0.7,0.3],[0.95,0.05],[0.9,0.1],[0.9,0.1],0,0,0],
+        [[0.9,0.1],[0.15,0.45],[0,0.05],[0,0.05],[0,0.05],[0,0.1],[0,0.15],[0.7,0.3],[0.95,0.05],[0.9,0.1],[0.45,0.55],0,0],
+        [[0.75,0.25],[0,0.25],[0,0.05],[0,0.05],[0,0.05],[0,0.05],[0,0.1],[0,0.15],[0.75,0.25],[0.8,0.2],[0.7,0.3],0,0],
+        [[0.9,0.1],0,0,0,0,0,0,0,0,[0.75,0.25],[0.75,0.25],[0.6,0.4],0],
+        [[0.7,0.3],0,0,0,0,0,0,0,0,0,[0.75,0.25],0,0],
+        [[0.6,0.4],0,0,0,0,0,0,0,0,0,0,[0.8,0.2],0],
+        [[0,0.2],0,0,0,0,0,0,0,0,0,0,0,[0.8,0.2]]
+      ];
+
+      var POSITIONS = [
+        { id:"UTG", size:"2.0bb", kp:"TT", kpNote:"後ろ5人 ＋ 5", grid:UTG, kpCell:[4,4],
+          rate:"約17%", combos:"約230コンボ",
+          points:["あぶれる例外は K8s〜K5s（頻度参加）","55は約半分、44以下は低頻度","KXsの下限は K5s"] },
+        { id:"HJ", size:"2.0bb", kp:"99", kpNote:"後ろ4人 ＋ 5", grid:HJ, kpCell:[5,5],
+          rate:"約21%", combos:"約285コンボ",
+          points:["UTGより一段広く。構成の考え方はUTGと同じ","KXsの下限はEPとして K5s","A9o・44・33・22 は低頻度で参加"] },
+        { id:"CO", size:"2.3bb", kp:"88", kpNote:"後ろ3人 ＋ 5", grid:CO, kpCell:[6,6],
+          rate:"約29%", combos:"約382コンボ",
+          points:["AXo： A8o以上 ＋ A5o（頻度）","QXs は Q5s くらいから","ライブ等で2.3bbが出せなければ 2.5bb"] },
+        { id:"BTN", size:"2.5bb", kp:"77", kpCell:[7,7], kpNote:"後ろ2人 ＋ 5", grid:BTN,
+          rate:"約42%", combos:"約557コンボ",
+          points:["AXo： A3o以上","KXs： K2sまで全部","JXs は J4s くらいから"] },
+        { id:"SB", size:"3.0bb", kp:"66", kpNote:"後ろ1人 ＋ 5", grid:SB, kpCell:[8,8],
+          rate:"約49%", combos:"約646コンボ",
+          points:["元の解はレイズ約38%＋リンプ約11%の混在（緑＝リンプ）","実戦では記事の通りリンプせず、BTNと同等に扱ってよい","参加率が最も高いポジション。境界はリンプ混在で判断"] }
+      ];
+
+      function handLabel(r, c) {
+        if (r === c) return RANKS[r] + RANKS[c];
+        if (r < c) return RANKS[r] + RANKS[c] + "s";
+        return RANKS[c] + RANKS[r] + "o";
+      }
+
+      function buildGrid(matrix, kpCell) {
+        var wrap = document.createElement("div");
+        wrap.className = "grid-wrap";
+        var g = document.createElement("div");
+        g.className = "rgrid";
+        var hasLimp = false;
+        for (var r = 0; r < 13; r++) {
+          for (var c = 0; c < 13; c++) {
+            var f = matrix[r][c];
+            var raiseF = f, limpF = 0;
+            if (Array.isArray(f)) { raiseF = f[0]; limpF = f[1]; }
+            if (limpF > 0) hasLimp = true;
+            var cell = document.createElement("div");
+            cell.className = "cell" + (kpCell && kpCell[0] === r && kpCell[1] === c ? " kp" : "");
+            var rp = Math.round(raiseF * 100);
+            var lp = Math.round(limpF * 100);
+            if (lp > 0) {
+              cell.style.background = "linear-gradient(90deg, var(--raise) " + rp + "%, var(--limp) " + rp + "%, var(--limp) " + (rp + lp) + "%, var(--fold) " + (rp + lp) + "%)";
+            } else {
+              cell.style.background = "linear-gradient(90deg, var(--raise) " + rp + "%, var(--fold) " + rp + "%)";
+            }
+            cell.textContent = handLabel(r, c);
+            g.appendChild(cell);
+          }
+        }
+        wrap.appendChild(g);
+        var legend = document.createElement("div");
+        legend.className = "legend";
+        legend.innerHTML = '<span><span class="sw r"></span>レイズ（頻度）</span>' +
+          (hasLimp ? '<span><span class="sw l"></span>リンプ（頻度）</span>' : '') +
+          '<span><span class="sw f"></span>フォールド</span>' +
+          '<span><span class="sw k"></span>Key Pocket</span>';
+        wrap.appendChild(legend);
+        return wrap;
+      }
+
+      var chipsEl = document.getElementById("pos-chips");
+      var bodyEl = document.getElementById("pos-body");
+
+      POSITIONS.forEach(function (p, i) {
+        var b = document.createElement("button");
+        b.className = "chip";
+        b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+        b.innerHTML = p.id + "<small>" + p.size + "</small>";
+        b.addEventListener("click", function () { selectPos(i); });
+        chipsEl.appendChild(b);
+      });
+
+      function selectPos(i) {
+        var p = POSITIONS[i];
+        var chipBtns = chipsEl.children;
+        for (var j = 0; j < chipBtns.length; j++) {
+          chipBtns[j].setAttribute("aria-pressed", j === i ? "true" : "false");
+        }
+        bodyEl.innerHTML = "";
+        var stats = document.createElement("div");
+        stats.className = "stats" + (p.rate ? "" : " two");
+        var html = '<div class="stat"><div class="k">オープンサイズ</div><div class="v">' + p.size + "</div></div>" +
+          '<div class="stat"><div class="k">Key Pocket</div><div class="v">' + p.kp + '</div><div class="k">' + p.kpNote + "</div></div>";
+        if (p.rate) {
+          html += '<div class="stat"><div class="k">参加率</div><div class="v">' + p.rate + '</div><div class="k">' + p.combos + "</div></div>";
+        }
+        stats.innerHTML = html;
+        bodyEl.appendChild(stats);
+
+        if (p.grid) {
+          var card = document.createElement("div");
+          card.className = "card";
+          var h = document.createElement("h2");
+          h.textContent = p.id + " オープンレンジ";
+          card.appendChild(h);
+          card.appendChild(buildGrid(p.grid, p.kpCell));
+          var ul = document.createElement("ul");
+          ul.className = "tight";
+          p.points.forEach(function (t) {
+            var li = document.createElement("li");
+            li.textContent = t;
+            ul.appendChild(li);
+          });
+          card.appendChild(ul);
+          bodyEl.appendChild(card);
+        } else {
+          var card2 = document.createElement("div");
+          card2.className = "card";
+          var h2 = document.createElement("h2");
+          h2.textContent = p.id + " の下限メモ";
+          card2.appendChild(h2);
+          var ul2 = document.createElement("ul");
+          ul2.className = "tight";
+          p.points.forEach(function (t) {
+            var li = document.createElement("li");
+            li.textContent = t;
+            ul2.appendChild(li);
+          });
+          card2.appendChild(ul2);
+          var note = document.createElement("p");
+          note.className = "small";
+          note.style.marginTop = "8px";
+          note.textContent = "形は Key Pocket 法で再現できます。";
+          card2.appendChild(note);
+          bodyEl.appendChild(card2);
+        }
+      }
+      selectPos(0);
+
+      /* Tabs */
+      var tabs = document.querySelectorAll(".tab");
+      tabs.forEach(function (t) {
+        t.addEventListener("click", function () {
+          tabs.forEach(function (x) { x.setAttribute("aria-selected", "false"); });
+          t.setAttribute("aria-selected", "true");
+          ["open", "vsopen", "bb", "vs3bet", "four"].forEach(function (id) {
+            document.getElementById("panel-" + id).hidden = id !== t.getAttribute("data-tab");
+          });
+          window.scrollTo(0, 0);
+        });
+      });
+    </script>
+  </body>
+</html>
