@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>ポーカー カンペ</title>
-    <meta name="description" content="6max・100bb・50NL（rake 5% / cap 4bb / Anteなし）のポーカー カンペ集。プリフロップレンジ早見表とポストフロップ カンペへの入口。" />
-    <meta property="og:title" content="ポーカー カンペ" />
-    <meta property="og:description" content="プリフロップレンジ早見表とポストフロップ カンペへの入口。6max・100bb・50NL（rake 5% / cap 4bb / Anteなし）" />
+    <title>ポーカープロへの道</title>
+    <meta name="description" content="ポーカーが上手くなるための極意を、場面ごとに。プリフロップレンジ早見表とポストフロップアクション早見表への入口。" />
+    <meta property="og:title" content="ポーカープロへの道" />
+    <meta property="og:description" content="ポーカーが上手くなるための極意を、場面ごとに。プリフロップレンジ早見表とポストフロップアクション早見表への入口。" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://shinnosuketouma.github.io/porker/" />
-    <meta property="og:site_name" content="ポーカー カンペ" />
+    <meta property="og:site_name" content="ポーカープロへの道" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="ポーカー カンペ" />
-    <meta name="twitter:description" content="プリフロップレンジ早見表とポストフロップ カンペへの入口。6max・100bb・50NL（rake 5% / cap 4bb / Anteなし）" />
+    <meta name="twitter:title" content="ポーカープロへの道" />
+    <meta name="twitter:description" content="ポーカーが上手くなるための極意を、場面ごとに。プリフロップレンジ早見表とポストフロップアクション早見表への入口。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -43,12 +43,7 @@
       @media(max-width:560px){main{padding:20px 14px 32px}}
 
       /* header */
-      .premise{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;
-        font-size:12px;font-weight:600;color:var(--muted-fg);
-        background:var(--muted);border:1px solid var(--border);border-radius:999px;
-        padding:4px 12px;letter-spacing:.01em}
-      .premise b{color:var(--fg);font-weight:800}
-      h1{font-size:30px;line-height:1.25;font-weight:800;letter-spacing:-.01em;margin:14px 0 6px}
+      h1{font-size:30px;line-height:1.25;font-weight:800;letter-spacing:-.01em;margin:0 0 6px}
       @media(max-width:560px){h1{font-size:25px}}
       .lead{margin:0;color:var(--muted-fg);font-size:14px;max-width:36em}
 
@@ -102,19 +97,15 @@
       .open .arrow{transition:transform .15s ease}
       .entry:hover .open .arrow{transform:translateX(3px)}
       @media (prefers-reduced-motion:reduce){.open .arrow{transition:none}}
-
-      footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--border);
-        font-size:12px;color:var(--muted-fg)}
     </style>
   </head>
   <body>
     <main>
-      <p class="premise"><b>6max 100bb 50NL</b><span>/ rake 5% / cap 4bb / Anteなし</span></p>
-      <h1>ポーカー カンペ</h1>
-      <p class="lead">実戦中に一目で確認するためのカンペ集。見たい場面を選んでください。</p>
+      <h1>ポーカープロへの道</h1>
+      <p class="lead">ポーカーが上手くなるための極意を、場面ごとに。</p>
 
       <div class="grid">
-        <!-- 新しいカンペを追加するときは、この .entry カードを1枚複製して
+        <!-- 新しい項目を追加するときは、この .entry カードを1枚複製して
              href・見出し・説明・タグを差し替える -->
         <a class="entry" href="preflop/">
           <div class="visual" aria-hidden="true">
@@ -147,7 +138,7 @@
             </div>
           </div>
           <p class="cat">ポストフロップ</p>
-          <h2>ポストフロップ カンペ</h2>
+          <h2>ポストフロップアクション早見表</h2>
           <p class="desc">自分のハンドとボードの関係から、フロップ→ターン→リバーの打ち方を確認</p>
           <ul class="tags">
             <li>勝率・アウツ</li>
@@ -157,8 +148,6 @@
           <div class="open"><span>ポストフロップを開く <span class="arrow" aria-hidden="true">→</span></span></div>
         </a>
       </div>
-
-      <footer>前提：6max 100bb 50NL / rake 5% / cap 4bb / Anteなし</footer>
     </main>
 
     <script>
