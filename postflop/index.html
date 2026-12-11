@@ -1,0 +1,1608 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ポストフロップ カンペ</title>
+    <meta name="description" content="6max・100bb・50NL（rake 5% / cap 4bb / Anteなし）のポストフロップを、自分のハンド×ボードの関係から見るカンペ。フラドロ／トップペアなど項目をタップすると、勝率・アウツからフロップ→ターン→リバーの一連の流れが分かる" />
+    <meta property="og:title" content="ポストフロップ カンペ" />
+    <meta property="og:description" content="自分のハンド×ボードの関係から、フロップ→ターン→リバーの一連の流れを見るポストフロップ カンペ" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://shinnosuketouma.github.io/porker/postflop/" />
+    <meta property="og:site_name" content="ポストフロップ カンペ" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="ポストフロップ カンペ" />
+    <meta name="twitter:description" content="自分のハンド×ボードの関係から、フロップ→ターン→リバーの一連の流れを見るポストフロップ カンペ" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      :root{
+        --bg:#fff;--fg:#09090b;--muted-fg:#71717a;--card:#fff;--border:#e4e4e7;
+        --muted:#f4f4f5;--muted-2:#fafafa;--accent:#09090b;--accent-fg:#fafafa;
+        --raise:#e5484d;--fold:#2f6b7a;--call:#b7791f;--shadow:0 1px 2px rgba(0,0,0,.05);
+      }
+      @media (prefers-color-scheme:dark){
+        :root{--bg:#09090b;--fg:#fafafa;--muted-fg:#a1a1aa;--card:#101012;--border:#27272a;
+        --muted:#18181b;--muted-2:#131315;--accent:#fafafa;--accent-fg:#09090b;--shadow:0 1px 2px rgba(0,0,0,.4)}
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{margin:0;background:var(--bg);color:var(--fg);
+        font-family:"Inter","Noto Sans JP",-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;
+        font-size:15px;line-height:1.55}
+      main{max-width:720px;margin:0 auto;padding:0 14px 30px}
+      [hidden]{display:none!important}
+      b,strong{font-weight:800}
+      .small{font-size:12.5px;color:var(--muted-fg)}
+      .note{font-size:11.5px;color:var(--muted-fg);border-top:1px solid var(--border);padding-top:10px;margin-top:18px}
+
+      /* top bar: street tabs + selected hand */
+      .topbar{position:sticky;top:0;z-index:20;margin:0 -14px;padding:10px 14px 8px;
+        background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);
+        border-bottom:1px solid var(--border)}
+      .topbar-inner{max-width:720px;margin:0 auto}
+      .tabs{display:flex;gap:3px;background:var(--muted);border:1px solid var(--border);
+        border-radius:11px;padding:3px}
+      .tab{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted-fg);
+        font:inherit;font-size:13.5px;font-weight:800;border-radius:8px;padding:8px 2px;
+        cursor:pointer;min-height:40px;white-space:nowrap}
+      .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-fg);box-shadow:var(--shadow)}
+      .tab:disabled{opacity:.35;cursor:not-allowed}
+      @media(max-width:400px){.tab{font-size:12.5px;letter-spacing:-.02em}}
+      .selected-bar{display:flex;align-items:center;gap:8px;min-height:32px;padding:5px 2px 0;
+        font-size:12.5px;color:var(--muted-fg)}
+      .selected-bar .sel-name{font-size:13.5px;font-weight:800;color:var(--fg);
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .selected-bar .sel-chip{font-size:10.5px;font-weight:700;border:1px solid var(--border);
+        border-radius:999px;padding:1px 8px;white-space:nowrap}
+      .selected-bar .premise{margin-left:auto;font-size:10.5px;white-space:nowrap}
+      .selected-bar>span:first-child{white-space:nowrap}
+      @media(max-width:480px){.selected-bar .premise{display:none}.selected-bar .sel-chip{display:none}}
+      .street-nav{display:flex;gap:8px;margin-top:20px}
+      .street-nav button{flex:1;border:1px solid var(--border);background:var(--card);color:var(--fg);
+        border-radius:10px;font:inherit;font-size:13.5px;font-weight:800;padding:10px 6px;
+        cursor:pointer;min-height:44px}
+      .street-nav button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+
+      .group-label{font-size:13px;font-weight:800;margin:20px 2px 8px}
+      .group-label .g-sub{font-size:11.5px;font-weight:600;color:var(--muted-fg);margin-left:6px;letter-spacing:0}
+
+      /* hand list */
+      .hand-list{display:grid;grid-template-columns:1fr;gap:10px}
+      @media(min-width:620px){.hand-list{grid-template-columns:1fr 1fr}}
+      .hand-item{display:block;width:100%;text-align:left;cursor:pointer;font:inherit;color:var(--fg);
+        background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);
+        padding:13px 14px;transition:border-color .12s}
+      .hand-item:hover{border-color:#a1a1aa}
+      .hand-item .hi-head{display:flex;align-items:baseline;gap:8px}
+      .hand-item .hi-name{font-size:16px;font-weight:800}
+      .hand-item .hi-chip{font-size:10.5px;font-weight:700;color:var(--muted-fg);
+        border:1px solid var(--border);border-radius:999px;padding:1px 8px;white-space:nowrap}
+      .hand-item .hi-chip.hot{color:#fff;background:var(--raise);border-color:var(--raise)}
+      .hand-item .hi-arrow{margin-left:auto;color:var(--muted-fg);font-weight:800}
+      .hand-item .hi-verdict{font-size:13px;color:var(--muted-fg);margin:5px 0 9px;line-height:1.45}
+      .hand-item .hi-verdict b{color:var(--fg)}
+      .hand-item.selected{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+      .hand-item .hi-chip.sel{color:var(--accent-fg);background:var(--accent);border-color:var(--accent)}
+      .metric{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+      .metric .m-outs{font-size:11px;font-weight:800;white-space:nowrap}
+      .metric .bar-track{height:10px}
+      .metric .m-label{font-size:11.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+      /* playing cards */
+      .pcards{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+      .pcard{width:40px;height:54px;background:#fff;border:1.5px solid #d4d4d8;border-radius:7px;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;
+        box-shadow:0 1px 3px rgba(0,0,0,.08);color:#18181b;flex:0 0 auto}
+      .pcard .r{font-size:16px;font-weight:800;letter-spacing:-.02em}
+      .pcard .s{font-size:14px;margin-top:2px}
+      .pcard.red{color:#dc2626;border-color:#fca5a5;background:#fffafa}
+      .pcard.small{width:29px;height:40px;border-radius:5px}
+      .pcard.small .r{font-size:11.5px}.pcard.small .s{font-size:10.5px;margin-top:1px}
+      .pcard.mini{width:25px;height:34px;border-radius:5px}
+      .pcard.mini .r{font-size:10px}.pcard.mini .s{font-size:9.5px;margin-top:1px}
+      .pcard.dim{background:#fafafa}
+      .plus{font-weight:800;color:var(--muted-fg);padding:0 2px}
+      .gl{font-size:10.5px;font-weight:700;color:var(--muted-fg);margin-bottom:4px}
+      .hand-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+      /* compact board inside each turn/river pattern card, so the spot is
+         readable without scrolling back to the top */
+      .board-strip{display:flex;flex-wrap:wrap;gap:6px 14px;background:var(--muted-2);
+        border:1px solid var(--border);border-radius:10px;padding:8px 10px 9px;margin-top:10px}
+      .board-strip .pcards{flex-wrap:nowrap}
+      .board-strip .pcard.mini{width:28px;height:38px}
+      .board-strip .pcard.mini .r{font-size:11px}
+      .board-strip .pcard.mini .s{font-size:10px}
+      .bs-label{font-size:10.5px;font-weight:700;color:var(--muted-fg);margin-bottom:4px;white-space:nowrap}
+      .pcard.dropped{border:2px solid var(--fg);box-shadow:0 2px 6px rgba(0,0,0,.18);
+        transform:translateY(-2px)}
+      .pcard.dropped-prev{border:1.5px dashed #71717a}
+      .pcard.unknown{color:var(--muted-fg);background:var(--muted);justify-content:center}
+
+      /* detail */
+      .detail-head{padding:16px 2px 0}
+      .detail-head h1{font-size:23px;margin:0 0 4px;line-height:1.3}
+      .detail-head .verdict{font-size:15.5px;font-weight:800;line-height:1.5;margin:0}
+      .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;
+        box-shadow:var(--shadow);padding:13px 14px;margin-top:8px}
+      .panel p{margin:0 0 8px}.panel p:last-child{margin-bottom:0}
+      .viz-label{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted-fg);margin:12px 0 6px}
+      .viz-label:first-child{margin-top:0}
+
+      /* win bars / strength */
+      .bar-line{display:flex;align-items:center;gap:8px;margin:7px 0}
+      .bar-label{width:96px;flex:0 0 96px;font-size:11.5px;font-weight:700;color:var(--muted-fg);line-height:1.25}
+      .bar-track{flex:1;min-width:0;height:16px;background:#e4e4e7;border-radius:999px;overflow:hidden}
+      @media(prefers-color-scheme:dark){.bar-track{background:#27272a}}
+      .bar-fill{height:100%;border-radius:999px;background:#09090b}
+      .bar-fill.mid{background:#71717a}.bar-fill.light{background:#a1a1aa}.bar-fill.green{background:#16a34a}
+      @media(prefers-color-scheme:dark){.bar-fill{background:#fafafa}.bar-fill.mid{background:#a1a1aa}}
+      .bar-pct{width:52px;flex:0 0 52px;text-align:right;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+      .list-title{font-size:20px;margin:18px 2px 2px}
+      .big-nums{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px}
+      .big-num{border:1px solid var(--border);background:var(--muted-2);border-radius:12px;
+        padding:12px 8px 10px;text-align:center}
+      .bn-label{font-size:11.5px;font-weight:700;color:var(--muted-fg);line-height:1.35}
+      .bn-value{font-size:42px;font-weight:800;line-height:1.15;letter-spacing:-.02em;
+        font-variant-numeric:tabular-nums}
+      .judge-big{display:flex;align-items:center;gap:12px}
+      .judge-big .jb-value{font-size:36px;font-weight:800;line-height:1;
+        font-variant-numeric:tabular-nums;white-space:nowrap}
+      .judge-big .jb-label{font-size:12.5px;font-weight:800;color:var(--muted-fg);line-height:1.35}
+      @media(max-width:380px){.bn-value{font-size:34px}.judge-big .jb-value{font-size:30px}}
+      .outs-box{border:1px dashed var(--border);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--muted-2)}
+      .outs-head{display:flex;gap:6px;align-items:baseline;margin-bottom:8px;flex-wrap:wrap}
+      .outs-head .oc-label{font-size:14px;font-weight:800}
+      .outs-head .oc-num{font-size:40px;font-weight:800;line-height:1;letter-spacing:-.02em;
+        font-variant-numeric:tabular-nums}
+      .outs-head .oc-unit{font-size:16px;font-weight:800}
+      .outs-head .oc-sub{margin-left:auto;font-size:11px;color:var(--muted-fg);font-weight:700}
+      .outs-group{margin-top:8px}.outs-group:first-of-type{margin-top:0}
+      .outs-group .og-label{font-size:11.5px;font-weight:700;color:var(--muted-fg);margin-bottom:4px}
+      @media(max-width:380px){.outs-head .oc-num{font-size:34px}}
+      .dots{letter-spacing:3px;font-size:15px}
+      .dots .on{color:var(--fg)}.dots .off{color:var(--border)}
+
+      /* call visual */
+      .call-visual{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+      .call-cell{border:1px solid var(--border);border-radius:11px;padding:8px 2px 7px;text-align:center;background:var(--card)}
+      .call-cell .sz{font-size:11px;font-weight:800;color:var(--muted-fg)}
+      .call-cell .mark{font-size:25px;line-height:1.15;font-weight:900}
+      .call-cell .lbl{font-size:10.5px;font-weight:800;line-height:1.3;padding:0 2px}
+      .call-cell.ok{border-color:#bbf7d0;background:#f0fdf4}.call-cell.ok .mark,.call-cell.ok .lbl{color:#15803d}
+      .call-cell.cond{border-color:#fde68a;background:#fffbeb}.call-cell.cond .mark,.call-cell.cond .lbl{color:#b45309}
+      .call-cell.no{border-color:#fecaca;background:#fef2f2}.call-cell.no .mark,.call-cell.no .lbl{color:#dc2626}
+      @media(prefers-color-scheme:dark){.call-cell.ok{background:#052e16}.call-cell.cond{background:#451a03}.call-cell.no{background:#450a0a}}
+
+      /* action rows */
+      .act-row{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--border);align-items:flex-start}
+      .act-row:first-of-type{border-top:0;padding-top:2px}
+      .act-row .grow{flex:1 1 auto;min-width:0}
+      .act-row .t{font-weight:800;font-size:14px}
+      .act-row .d{font-size:13.5px;color:var(--fg)}
+      .act-row .d .small{display:block;margin-top:2px}
+      .chip{display:inline-block;flex:0 0 auto;font-size:11px;font-weight:800;border-radius:6px;
+        padding:2px 8px;line-height:20px;white-space:nowrap;margin-top:1px}
+      .chip.bet{background:var(--accent);color:var(--accent-fg)}
+      .chip.raise{background:color-mix(in srgb,var(--raise) 14%,transparent);color:var(--raise)}
+      .chip.call{background:color-mix(in srgb,var(--call) 16%,transparent);color:var(--call)}
+      .chip.check{background:var(--muted);color:var(--muted-fg)}
+      .chip.fold{background:color-mix(in srgb,var(--fold) 15%,transparent);color:var(--fold)}
+      .freq{font-size:11px;font-weight:700;color:var(--muted-fg);border:1px solid var(--border);
+        border-radius:999px;padding:1px 8px;white-space:nowrap}
+      .pattern-card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+        box-shadow:var(--shadow);padding:13px 14px;margin-top:10px}
+      .p-head{display:flex;gap:10px;align-items:flex-start}
+      .p-head .grow{flex:1 1 auto;min-width:0}
+      .p-head .t{font-weight:800;font-size:15px;line-height:1.4}
+      .p-head .d{font-size:13px;color:var(--muted-fg);margin-top:2px}
+      .p-sec{margin-top:12px;border-top:1px solid var(--border);padding-top:10px}
+      .p-sec .viz-label{margin:0 0 6px}
+      .p-sec p{margin:0;font-size:13.5px}
+      /* bet plan: EV-ranked options + value/bluff targets.
+         1st choice is boxed and bold; 2nd/3rd stay body-size and full
+         contrast in plain cards so they read easily, just less prominent */
+      .bet-plan{display:grid;gap:5px;margin-top:4px}
+      .ev1{border:1.5px solid var(--fg);background:var(--muted-2);border-radius:10px;padding:9px 10px}
+      .ev-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .ev-rank{font-size:11px;font-weight:900;background:var(--accent);color:var(--accent-fg);
+        border-radius:999px;padding:2px 9px;white-space:nowrap}
+      .ev-main{font-size:14.5px;font-weight:600;line-height:1.5;margin-top:5px}
+      .ev-main .small{display:block;margin-top:2px;font-weight:400}
+      .targets{display:grid;gap:5px;margin-top:8px;border-top:1px solid var(--border);padding-top:8px}
+      .target-row{display:flex;gap:7px;align-items:flex-start;font-size:13px;line-height:1.45}
+      .t-label{flex:0 0 auto;font-size:10.5px;font-weight:800;border-radius:6px;
+        padding:2px 7px;white-space:nowrap;margin-top:1px}
+      .t-label.value{background:#dcfce7;color:#15803d}
+      .t-label.bluff{background:color-mix(in srgb,var(--raise) 14%,transparent);color:var(--raise)}
+      .t-label.none{background:var(--muted);color:var(--muted-fg)}
+      @media(prefers-color-scheme:dark){.t-label.value{background:#052e16;color:#4ade80}}
+      .ev-sub{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;
+        color:var(--fg);line-height:1.55;padding:8px 10px;
+        border:1px solid var(--border);border-radius:10px}
+      .ev-sub .r{flex:0 0 auto;font-size:11px;font-weight:800;white-space:nowrap;
+        color:var(--muted-fg);border:1px solid var(--border);border-radius:999px;
+        padding:2px 8px;margin-top:1px}
+      .ev-val{font-variant-numeric:tabular-nums;letter-spacing:0}
+      .call-cell .ev{font-size:11.5px;font-weight:800;line-height:1.3;margin-top:2px;
+        font-variant-numeric:tabular-nums}
+      @media(max-width:380px){.pcard{width:36px;height:50px}.bar-label{width:80px;flex-basis:80px}.call-visual{gap:4px}
+        .target-row{flex-direction:column;gap:2px}.t-label{align-self:flex-start}}
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="topbar"><div class="topbar-inner" id="topbar"></div></div>
+      <div id="view"></div>
+      <p class="note">前提：6max 100bb 50NL / rake 5% / cap 4bb / Anteなし。数値は GTO Wizard 集計（BTN vs BB・100bb SRP）、Upswing Poker のアウツ／ポットオッズ表、GG NL10–50 の層データをもとにした要点です。括弧内のEV（bb）は、例示局面で通常のSRPポットを想定した目安です。プレイ中の外部ツールの利用可否は、各サイトの規約を確認してください。</p>
+    </main>
+
+    <script>
+    /* ---------- data ---------- */
+    /* card = [rank, suit] / call cell = [size, ok|cond|no, label] */
+    /* turn/river pattern: P(cards, title, chip, summary, judge, betSize, callCode, raiseFold)
+       judge = ["bar", width%, display, label, text] | ["dots", n, "", label, text]
+       callCode = 4 chars for vs 33/50/75/100%+ : o=○コール c=△条件付き x=×フォールド */
+    function P(cards,title,chip,d,judge,bet,call,rf){
+      return {cards:cards,title:title,chip:chip,d:d,judge:judge,bet:bet,call:call,rf:rf};
+    }
+    var HANDS = [
+    { id:"flush", group:"ドロー（あと1枚で完成）", name:"フラッシュドロー", chip:"9アウツ",
+      verdict:"安いベットは<b>コール</b>、相手が広い・弱いなら<b>レイズ</b>が一番得",
+      hole:[["A","♠"],["5","♠"]], board:[["K","♠"],["9","♦"],["4","♠"]],
+      note:"♠があと1枚落ちればフラッシュ完成。♠は手札2枚＋ボード2枚＝4枚見えている。",
+      strength:{ bars:[["ターンで完成（次の1枚）",20,"mid","20%"],["リバーまでに完成",35,"","35%"]],
+        text:"5回に1回は次の1枚で完成、2枚見られれば約3回に1回完成します。",
+        outs:{label:"アウツ＝助けてくれる残りの ♠ 9枚",count:"9 OUTS",
+          cards:[["Q","♠"],["J","♠"],["10","♠"],["8","♠"],["7","♠"],["6","♠"],["3","♠"],["2","♠"]],
+          note:"A♠ K♠ は使用中。残りのスペードがアウツです（表示は代表例）。"} },
+      flop:{ bet:"<b>75%ポットでセミブラフ</b>（降ろす力＋当たれば大きく取れる）", betFreq:"頻度：高め",
+        betNote:"33%は安いプローブ向けで、ドローの本命サイズではない",
+        call:[["33%","ok","コール"],["50%","ok","コール"],["75%","cond","条件付き"],["100%〜","no","フォールド"]],
+        raise:"相手のレンジが<b>広い／キャップされている</b>（強いハンドが少なそう）とき、<b>相手ベットの約3倍</b>。降ろせなくても35%残るのが強み",
+        raiseFreq:"頻度：コールより多めが目安",
+        fold:"vs 100%以上は基本フォールド。OOPで大きなベットを受けたときも（当たっても取り返しにくい）" },
+      turn:[
+        P([["Q","♠"]],"フラッシュ完成",["bet","バリュー 75%前後"],"大きく取りにいく。相手が怖がって降りそうなボードなら小さめ（50%）も可",
+          ["dots",5,"","フラッシュ完成","A持ちならナッツ級。ボードがペアっていなければほぼ最強で、相手のワンペア〜ツーペアから取ります。"],
+          "<b>75%ポット前後</b>。相手が怖がって降りそうなら50%まで落としてコールをもらう","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取る。<b>フォールド：</b>ほぼなし。ボードがペアった上での大きなレイズだけ慎重に"),
+        P([["A","♦"]],"ドローのまま＋オーバーカード",["bet","バレル継続を検討"],"相手を降ろしやすいカード。ただし残りは1枚で完成率は下がっている（A持ちならペアも拾ってさらに強い）",
+          ["bar",20,"20%","9アウツ・あと1枚","フロップの35%は2枚見た場合の数字。ターンでは残り1枚で20%。必要勝率は vs 33%→20%でちょうど、vs 50%→25%はインプライドオッズ頼みです。"],
+          "<b>75%ポットでバレル継続</b>。降ろす力と完成時の取り分を両取りする","oocx",
+          "<b>レイズ：</b>相手のレンジが広い／キャップされているとき約3倍のセミブラフ。<b>フォールド：</b>vs 100%以上、OOPで大きなベットを受けたとき"),
+        P([["2","♣"]],"ブランク（何も変わらない低い札）",["check","チェックも有力"],"チェックで安くリバーを見る選択肢が強くなる",
+          ["bar",20,"20%","9アウツ・あと1枚","完成率はオーバーカードのときと同じ20%。違うのは相手を降ろしにくいことで、その分チェックの価値が上がります。"],
+          "<b>チェック中心</b>。打つなら75%（小さいベットはコールされやすく、降ろす力が足りない）","ocxx",
+          "<b>レイズ：</b>相手が弱そう／キャップされているときだけ約3倍。<b>フォールド：</b>vs 75%以上は基本降りる"),
+        P([["K","♦"]],"ボードがペアる（危険カード）",["check","慎重に"],"相手のフルハウスを警戒。完成しても大きく打たない",
+          ["bar",20,"20%","9アウツ・あと1枚","見かけは20%でも、完成したフラッシュがフルハウスに負けるため実質の価値は割り引かれます。"],
+          "<b>チェックか33%以下</b>。大きく打つ理由はない","cxxx",
+          "<b>レイズ：</b>基本しない。<b>フォールド：</b>vs 50%以上。リバーで完成しても相手の大きなレイズには降り寄り") ],
+      river:[
+        P([["Q","♠"]],"フラッシュ完成（ナッツ級）",["bet","バリュー 75%〜"],"A持ちのフラッシュ等、そのボードで最強クラス",
+          ["dots",5,"","ナッツ級フラッシュ","相手のコールレンジのほぼ全てに勝ちます。ボードがペアっている場合だけフルハウスに注意。"],
+          "<b>75〜100%ポット</b>。相手がキャップされていればオーバーベットも検討","oooo",
+          "<b>レイズ：</b>相手のベットには大きく返して取る。<b>フォールド：</b>ほぼなし（ペアボードでの大きなレイズだけ慎重に）"),
+        P([["J","♠"]],"フラッシュ完成（非ナッツ）",["bet","バリュー 50〜75%"],"Aを持っていないフラッシュ。より高いフラッシュに負ける",
+          ["dots",4,"","非ナッツフラッシュ","ワンペア〜ツーペアには大きく勝ちますが、より高いフラッシュには負けます。"],
+          "<b>50〜75%ポット</b>。ナッツ級より少し薄く打つ","oooc",
+          "<b>レイズ：</b>相手の小さいベットには検討、大きなレイズにはコール止まり。<b>フォールド：</b>より高いフラッシュが濃いラインでの大きな圧力"),
+        P([["2","♣"]],"外した（ブロッカーあり）",["raise","条件付きブラフ"],"同じスートのAなど、相手の強いフラッシュをブロックする札を持つ場合",
+          ["dots",1,"","外れ・ショーダウン価値なし","勝ち筋は相手を降ろすブラフだけ。ブロッカーがある分、相手のコールレンジが薄くなります。"],
+          "<b>75〜100%ポットでブラフ</b>。小さく打つとコールされやすい","xxxx",
+          "<b>レイズ：</b>ブラフとして返す手もあるが、基本は自分から打つ形。<b>フォールド：</b>相手のベットにはコールしない"),
+        P([["3","♦"]],"外した（ブロッカーなし）",["check","諦める"],"ブロックする札がなければブラフの根拠が弱い",
+          ["dots",1,"","外れ・ショーダウン価値なし","相手のコールレンジを薄くできないため、ブラフの成功率が足りません。"],
+          "<b>打たない</b>。チェックして諦める","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる") ] },
+
+    { id:"oesd", group:"ドロー（あと1枚で完成）", name:"ストレートドロー（OESD）", chip:"8アウツ",
+      verdict:"フラドロより1段タイトに。<b>vs 50%まで</b>がコールの目安",
+      hole:[["J","♥"],["10","♣"]], board:[["9","♠"],["8","♦"],["2","♣"]],
+      note:"両端が開いている：<b>Q</b>でも<b>7</b>でもストレート完成 → 4枚×2種類＝8アウツ。",
+      strength:{ bars:[["ターンで完成（次の1枚）",17,"mid","17%"],["リバーまでに完成",32,"","31.5%"]],
+        text:"フラッシュドローより3.5ポイント低い。同じ感覚で払うと少し損をします。",
+        outs:{label:"アウツ：Q×4枚 ＋ 7×4枚",count:"8 OUTS",
+          cards:[["Q","♠"],["Q","♥"],["Q","♦"],["Q","♣"],["7","♠"],["7","♥"],["7","♦"],["7","♣"]]} },
+      flop:{ bet:"打つなら<b>75%ポット</b>。小さいベットは降ろす力が足りず、コールされて苦しくなる", betFreq:"頻度：中くらい",
+        betNote:"ナッツ側のストレートを引ける＋ブロッカーがあるときは多めに",
+        call:[["33%","ok","コール"],["50%","ok","コール"],["75%","no","基本降りる"],["100%〜","no","フォールド"]],
+        raise:"<b>ナッツ側を引ける＋相手のコールをブロックするブロッカー</b>があるときだけ、<b>約3倍</b>",
+        raiseFreq:"頻度：コールより少なめ",
+        fold:"vs 75%以上は基本フォールド（レイズ条件が揃うときだけ例外）" },
+      turn:[
+        P([["Q","♦"]],"ストレート完成（ナッツ側）",["bet","バリュー 75%"],"大きく取る。フラッシュも可能なボードでは相手のフラッシュに注意",
+          ["dots",4,"","ストレート完成","ナッツ側の完成は強い部類。ただしフラッシュが可能なボードでは相手のフラッシュに負けます。"],
+          "<b>75%ポット</b>。フラッシュ可能なボードでは50%まで薄く","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取る。<b>フォールド：</b>フラッシュ完成ボードでの大きなレイズだけ慎重に"),
+        P([["A","♠"]],"ドローのまま＋オーバーカード",["bet","バレル継続を検討"],"相手を降ろしやすいカード。残り1枚の完成率は下がっている",
+          ["bar",17,"17%","8アウツ・あと1枚","フロップの31.5%は2枚見た場合の数字。ターンでは残り1枚で17%。必要勝率 vs 33%→20%にも少し足りず、インプライドオッズ込みで判断します。"],
+          "<b>75%ポットでバレル継続</b>を検討","ocxx",
+          "<b>レイズ：</b>ナッツ側を引ける＋相手がキャップされているときだけ約3倍。<b>フォールド：</b>vs 75%以上は基本降りる"),
+        P([["3","♣"]],"ブランク",["check","チェックで安く"],"安くリバーを見る。相手のベットは小さいものだけ",
+          ["bar",17,"17%","8アウツ・あと1枚","完成率は17%のまま。降ろしにくいカードなので、チェックで安く見る価値が上がります。"],
+          "<b>チェック中心</b>。打つなら75%","ocxx",
+          "<b>レイズ：</b>基本しない（条件が揃ったときだけ約3倍）。<b>フォールド：</b>vs 75%以上。vs 50%はIPでインプライドオッズが大きいときだけ"),
+        P([["8","♥"]],"ボードがペアる／相手側のカード",["check","スローダウン"],"相手のトリップスやフルハウスを警戒",
+          ["bar",17,"17%","8アウツ・あと1枚","見かけは17%でも、完成したストレートがフルハウスに負けるため実質は割り引かれます。"],
+          "<b>チェック</b>。大きく打たない","cxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 50%以上") ],
+      river:[
+        P([["Q","♦"]],"ストレート完成（ナッツ側）",["bet","バリュー 50〜75%〜"],"フラッシュが可能なボードでは薄めに、そうでなければ厚く",
+          ["dots",4,"","ナッツ側ストレート","相手のワンペア〜ツーペアに大きく勝ちます。負けるのはフラッシュ以上だけです。"],
+          "<b>50〜75%ポット〜</b>。フラッシュ不可能なボードでは75%以上も","oooc",
+          "<b>レイズ：</b>相手の小さいベットには検討。<b>フォールド：</b>フラッシュが濃いボードでの大きな圧力"),
+        P([["7","♣"]],"ストレート完成（下側）",["bet","バリュー 50%"],"より高いストレートに負ける完成",
+          ["dots",3,"","下側ストレート","ワンペア〜ツーペアには勝ちますが、上のストレートを持たれると負けます。"],
+          "<b>50%ポット</b>で薄めに取る","oocx",
+          "<b>レイズ：</b>基本コール止まり。<b>フォールド：</b>大きなレイズ（上のストレートのサイン）"),
+        P([["2","♦"]],"外した（ブロッカーあり）",["raise","条件付きブラフ"],"相手のコールするハンドをブロックし、降りるハンドはブロックしない場合",
+          ["dots",1,"","外れ・ショーダウン価値なし","勝ち筋はブラフだけ。ブロッカーの条件が揃ったときだけ打ちます。"],
+          "<b>75〜100%ポットでブラフ</b>","xxxx",
+          "<b>レイズ：</b>基本は自分から打つ形。<b>フォールド：</b>相手のベットにはコールしない"),
+        P([["3","♥"]],"外した（ブロッカーなし）",["check","諦める"],"根拠のないブラフはしない",
+          ["dots",1,"","外れ・ショーダウン価値なし","相手のコールレンジを薄くできないため、ブラフの成功率が足りません。"],
+          "<b>打たない</b>。チェックして諦める","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる") ] },
+
+    { id:"gutshot", group:"ドロー（あと1枚で完成）", name:"ガットショット", chip:"4アウツ",
+      verdict:"<b>安いときだけコール</b>。それ以外は基本フォールド",
+      hole:[["A","♠"],["10","♦"]], board:[["K","♣"],["Q","♥"],["4","♠"]],
+      note:"真ん中1種類だけ：<b>J</b>が落ちればストレート。Jは4枚だけ → 4アウツ。",
+      strength:{ bars:[["ターンで完成（次の1枚）",9,"mid","9%"],["リバーまでに完成",17,"","16.5%"]],
+        text:"バーの短さが弱さそのもの。高いベットを払う価値はありません。",
+        outs:{label:"アウツ：J×4枚だけ",count:"4 OUTS",
+          cards:[["J","♠"],["J","♥"],["J","♦"],["J","♣"]]} },
+      flop:{ bet:"<b>単体では打たない</b>のが基本", betFreq:"頻度：低め",
+        betNote:"ブロッカーがあるときだけ、75%でたまにセミブラフ",
+        call:[["33%以下","cond","コール可"],["50%","no","フォールド"],["75%","no","フォールド"],["100%〜","no","フォールド"]],
+        raise:"<b>ブロッカーがあるときだけ</b>（例：ナッツストレートのキーカードを持つ）、<b>約3倍</b>",
+        raiseFreq:"頻度：まれ",
+        fold:"vs 50%以上はフォールド。オッズなしで追うのが初心者の典型的な損" },
+      turn:[
+        P([["J","♦"]],"ストレート完成",["bet","バリュー 75%"],"真ん中の札なので相手から見えにくい。大きく取りにいく",
+          ["dots",5,"","ストレート完成","見えにくい完成で、相手のワンペア〜ツーペアから厚く取れます。"],
+          "<b>75%ポット〜</b>で厚く取る","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取る。<b>フォールド：</b>ほぼなし"),
+        P([["A","♦"]],"ペアも拾った（ペア＋ガットに）",["bet","継続を検討"],"勝ち筋が増えた。打つなら大きく、相手の小さいベットにはコール可",
+          ["bar",20,"20%","改善約9アウツ・あと1枚","ストレート4枚＋ツーペア／トリップスへの改善で約9アウツ。ペア自体も相手のブラフには勝ちます。"],
+          "<b>75%ポット</b>で継続を検討。チェックで安く見る選択肢も","oocx",
+          "<b>レイズ：</b>相手がキャップされているとき約3倍。<b>フォールド：</b>vs 100%以上"),
+        P([["2","♣"]],"ブランク",["check","諦め寄り"],"チェックして、相手のベットには基本降りる",
+          ["bar",9,"9%","4アウツ・あと1枚","フロップの16.5%は2枚見た場合の数字。ターンでは残り1枚で9%しかありません。"],
+          "<b>打たない</b>。チェックして諦め寄り","cxxx",
+          "<b>レイズ：</b>ブロッカーが強いときだけまれに約3倍。<b>フォールド：</b>vs 50%以上は確実に。vs 33%もIPで完成時に大きく取れる場合だけ"),
+        P([["9","♥"]],"相手側のカード／危険カード",["fold","降りる"],"相手のドローやツーペアを助ける札。無理に続けない",
+          ["bar",9,"9%","4アウツ・あと1枚","完成率は9%のまま、相手のレンジだけが強くなりました。"],
+          "<b>打たない</b>","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる") ],
+      river:[
+        P([["J","♦"]],"ストレート完成",["bet","バリュー 75%〜"],"見えにくい完成なので厚く取る",
+          ["dots",5,"","ストレート完成","相手のワンペア〜ツーペアから厚く取れます。"],
+          "<b>75%ポット〜</b>","oooo",
+          "<b>レイズ：</b>相手のベットには大きく返して取る。<b>フォールド：</b>ほぼなし"),
+        P([["A","♦"]],"ペアを拾った",["check","チェックでショーダウン"],"ミドルペア級として扱う。大きなベットには付き合わない",
+          ["dots",2,"","ペアのみ","相手のブラフには勝ちますが、バリューベットには負けます。"],
+          "<b>チェック中心</b>。打つなら25〜33%の薄いバリューだけ","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上"),
+        P([["2","♣"]],"外した（ブロッカーあり）",["raise","条件付きブラフ"],"相手の強いハンドをブロックする札がある場合だけ",
+          ["dots",1,"","外れ・ショーダウン価値なし","勝ち筋はブラフだけ。ブロッカーがあるときだけ打ちます。"],
+          "<b>75〜100%ポットでブラフ</b>","xxxx",
+          "<b>レイズ：</b>基本は自分から打つ形。<b>フォールド：</b>相手のベットにはコールしない"),
+        P([["3","♥"]],"外した（ブロッカーなし）",["check","諦める"],"根拠のないブラフはしない",
+          ["dots",1,"","外れ・ショーダウン価値なし","相手のコールレンジを薄くできないため、ブラフの成功率が足りません。"],
+          "<b>打たない</b>。チェックして諦める","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる") ] },
+
+    { id:"combo-oe", group:"ドロー（あと1枚で完成）", name:"フラドロ＋オープンエンド", chip:"15アウツ", hot:true,
+      verdict:"<b>レイズ優先</b>。メイドハンド並みの強さとして扱う",
+      hole:[["J","♥"],["10","♥"]], board:[["9","♥"],["8","♠"],["2","♥"]],
+      note:"フラッシュ（♥9枚）＋ストレート（Q・7の8枚）−重複2枚（Q♥・7♥）＝<b>15アウツ</b>。",
+      strength:{ bars:[["ターンで完成（次の1枚）",33,"green","33%"],["リバーまでに完成",54,"green","54%"]],
+        text:"15アウツはツーペアと互角以上。リバーまで見れば<b>半分以上</b>完成します。" },
+      flop:{ bet:"<b>75〜100%ポット</b>。「当たったときの取り分」と「降ろす確率」を両取りする", betFreq:"頻度：高め",
+        call:[["33%","ok","余裕"],["50%","ok","コール可"],["75%","ok","コール可"],["100%〜","ok","ほぼ可"]],
+        raise:"<b>レイズが本命</b>、<b>約3倍</b>。降ろせば即勝ち、外れても約半分勝てる。SPRが小さい（3betポット等）ときは特に強く押す",
+        raiseFreq:"頻度：コールより多め",
+        fold:"ほぼ選ばない。降りるのは相手のレンジが極端に強いときだけ" },
+      turn:[
+        P([["Q","♥"]],"どちらか完成",["bet","バリュー 75%〜"],"大きく取る。もう一方のドローも残っていればさらに強い",
+          ["dots",5,"","完成（＋残りのドロー）","完成した時点でナッツ級〜準ナッツ。相手のワンペア〜ツーペアから厚く取ります。"],
+          "<b>75%ポット〜</b>で厚く取る","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取る。<b>フォールド：</b>ほぼなし"),
+        P([["3","♣"]],"まだドローのまま＋ブランク",["bet","バレル継続 75%"],"残り1枚でも完成率は高い。圧力をかけ続ける",
+          ["bar",33,"33%","15アウツ・あと1枚","フロップの54%は2枚見た場合の数字。ターンでは残り1枚でも33%と高く、必要勝率 vs 100%→33%でもインプライドオッズ込みでコール圏内です。"],
+          "<b>75%ポットでバレル継続</b>","oooo",
+          "<b>レイズ：</b>セミブラフとして積極的に約3倍。<b>フォールド：</b>ほぼ選ばない（相手のレンジが極端に強いときだけ）"),
+        P([["A","♠"]],"オーバーカード",["bet","バレル継続"],"相手を降ろしやすいカード。大きく打ってよい",
+          ["bar",33,"33%","15アウツ・あと1枚","完成率は33%のまま、相手を降ろしやすさが上乗せされます。"],
+          "<b>75〜100%ポット</b>で大きく打つ","oooo",
+          "<b>レイズ：</b>積極的に約3倍。<b>フォールド：</b>ほぼ選ばない"),
+        P([["9","♦"]],"ボードがペアる／相手の完成カード",["check","慎重に"],"相手のフルハウス等を警戒。チェックか小さめに切り替える",
+          ["bar",33,"33%","15アウツ・実質は割引","完成してもフルハウスに負けるため、見かけのアウツほど価値はありません。"],
+          "<b>チェックか50%以下</b>","oocx",
+          "<b>レイズ：</b>基本しない。<b>フォールド：</b>大きなレイズには慎重に。vs 100%は条件付き") ],
+      river:[
+        P([["Q","♥"]],"完成した",["bet","バリュー 75%〜"],"厚く取る。相手のベットにはレイズも検討",
+          ["dots",5,"","完成","相手のコールレンジのほぼ全てに勝ちます。"],
+          "<b>75%ポット〜</b>","oooo",
+          "<b>レイズ：</b>相手のベットには大きく返して取る。<b>フォールド：</b>ほぼなし"),
+        P([["2","♦"]],"外したがペアが残る",["check","チェックでショーダウン"],"ショーダウン価値があるのでブラフはしない",
+          ["dots",2,"","ペアのみ","相手のブラフには勝ちますが、バリューベットには負けます。"],
+          "<b>チェック</b>でショーダウン狙い","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上"),
+        P([["3","♣"]],"外した（ブロッカーあり）",["raise","条件付きブラフ"],"相手の強いハンドをブロックする札がある場合",
+          ["dots",1,"","外れ・ショーダウン価値なし","勝ち筋はブラフだけ。ブロッカーがある分、成功率が上がります。"],
+          "<b>75〜100%ポットでブラフ</b>","xxxx",
+          "<b>レイズ：</b>基本は自分から打つ形。<b>フォールド：</b>相手のベットにはコールしない"),
+        P([["4","♦"]],"外した（ブロッカーなし）",["check","諦める"],"根拠のないブラフはしない",
+          ["dots",1,"","外れ・ショーダウン価値なし","相手のコールレンジを薄くできないため、ブラフの成功率が足りません。"],
+          "<b>打たない</b>。チェックして諦める","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる") ] },
+
+    { id:"combo-gut", group:"ドロー（あと1枚で完成）", name:"フラドロ＋ガットショット", chip:"12アウツ",
+      verdict:"<b>レイズ優先</b>。ただしオープンエンド付きより一段タイトに",
+      hole:[["J","♥"],["9","♥"]], board:[["8","♥"],["7","♠"],["2","♥"]],
+      note:"フラッシュ（♥9枚）＋ストレートは<b>10</b>の4枚だけ − 重複1枚（10♥）＝<b>12アウツ</b>。",
+      strength:{ bars:[["ターンで完成（次の1枚）",26,"","26%"],["リバーまでに完成",45,"","45%"]],
+        text:"フラドロ単体（20%／35%）より明確に強い一方、次の1枚は26%で、オープンエンド付きの33%とは差があります。" },
+      flop:{ bet:"<b>75〜100%ポット</b>。「当たったときの取り分」と「降ろす確率」を両取りする", betFreq:"頻度：高め",
+        call:[["33%","ok","余裕"],["50%","ok","コール可"],["75%","ok","コール可"],["100%〜","cond","条件付き"]],
+        raise:"<b>レイズが本命</b>、<b>約3倍</b>。降ろせば即勝ち、外れてもリバーまで45%残る",
+        raiseFreq:"頻度：コールと同程度〜多め",
+        fold:"ほぼ選ばない。降りるのは vs 100%超の大きな圧力で、相手のレンジが極端に強いときだけ" },
+      turn:[
+        P([["Q","♥"]],"どちらか完成",["bet","バリュー 75%〜"],"大きく取る。もう一方のドローも残っていればさらに強い",
+          ["dots",5,"","完成（＋残りのドロー）","完成した時点でナッツ級〜準ナッツ。相手のワンペア〜ツーペアから厚く取ります。"],
+          "<b>75%ポット〜</b>で厚く取る","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取る。<b>フォールド：</b>ほぼなし"),
+        P([["3","♣"]],"まだドローのまま＋ブランク",["bet","バレル継続 75%"],"残り1枚の完成率はオープンエンド付きより低い。圧力はかけ続けるが、コール上限は一段下げる",
+          ["bar",26,"26%","12アウツ・あと1枚","フロップの45%は2枚見た場合の数字。ターンでは残り1枚で26%。必要勝率 vs 50%→25%はコール圏内、vs 75%→30%はインプライドオッズ込みで条件付きです。"],
+          "<b>75%ポットでバレル継続</b>","oocx",
+          "<b>レイズ：</b>セミブラフとして積極的に約3倍。<b>フォールド：</b>vs 100%以上は基本降りる"),
+        P([["A","♠"]],"オーバーカード",["bet","バレル継続"],"相手を降ろしやすいカード。大きく打ってよい",
+          ["bar",26,"26%","12アウツ・あと1枚","完成率は26%のまま、相手を降ろしやすさが上乗せされます。"],
+          "<b>75〜100%ポット</b>で大きく打つ","oocx",
+          "<b>レイズ：</b>積極的に約3倍。<b>フォールド：</b>vs 100%以上は基本降りる"),
+        P([["8","♦"]],"ボードがペアる／相手の完成カード",["check","慎重に"],"相手のフルハウス等を警戒。チェックか小さめに切り替える",
+          ["bar",26,"26%","12アウツ・実質は割引","完成してもフルハウスに負けるため、見かけのアウツほど価値はありません。"],
+          "<b>チェックか50%以下</b>","ocxx",
+          "<b>レイズ：</b>基本しない。<b>フォールド：</b>vs 75%以上は降り寄り、大きなレイズには慎重に") ],
+      river:[
+        P([["Q","♥"]],"完成した",["bet","バリュー 75%〜"],"厚く取る。相手のベットにはレイズも検討",
+          ["dots",5,"","完成","相手のコールレンジのほぼ全てに勝ちます。"],
+          "<b>75%ポット〜</b>","oooo",
+          "<b>レイズ：</b>相手のベットには大きく返して取る。<b>フォールド：</b>ほぼなし"),
+        P([["9","♦"]],"外したがペアが残る",["check","チェックでショーダウン"],"ショーダウン価値があるのでブラフはしない",
+          ["dots",2,"","ペアのみ","相手のブラフには勝ちますが、バリューベットには負けます。"],
+          "<b>チェック</b>でショーダウン狙い","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上"),
+        P([["3","♣"]],"外した（ブロッカーあり）",["raise","条件付きブラフ"],"相手の強いハンドをブロックする札がある場合",
+          ["dots",1,"","外れ・ショーダウン価値なし","勝ち筋はブラフだけ。ブロッカーがある分、成功率が上がります。"],
+          "<b>75〜100%ポットでブラフ</b>","xxxx",
+          "<b>レイズ：</b>基本は自分から打つ形。<b>フォールド：</b>相手のベットにはコールしない"),
+        P([["4","♦"]],"外した（ブロッカーなし）",["check","諦める"],"根拠のないブラフはしない",
+          ["dots",1,"","外れ・ショーダウン価値なし","相手のコールレンジを薄くできないため、ブラフの成功率が足りません。"],
+          "<b>打たない</b>。チェックして諦める","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる") ] },
+
+    { id:"pairdraw", group:"ドロー（アウツ順）", name:"ペア＋ドロー", chip:"約9アウツ",
+      verdict:"ペアで<b>今も勝ち筋</b>、ドローで<b>逆転</b>も。安いベットはコール、条件が揃えばレイズ",
+      hole:[["9","♣"],["8","♣"]], board:[["9","♦"],["6","♠"],["5","♥"]],
+      note:"9のペア＋<b>7</b>でストレート（ガットショット）。改善アウツは 7×4＋9×2（トリップス）＋8×3（ツーペア）＝約9枚。",
+      strength:{ bars:[["ターンで改善（次の1枚）",19,"mid","19%"],["リバーまでに改善",35,"","35%"]],
+        text:"ただし改善してもセット等にまだ負ける場合があるため、<b>強い相手への勝率は30%</b>。フラドロ付きなら約14アウツ、OESD付きなら約13アウツでコンボドロー級に格上げされます。",
+        outs:{label:"改善アウツ：7×4 ＋ 9×2 ＋ 8×3",count:"約9 OUTS",
+          cards:[["7","♠"],["7","♥"],["7","♦"],["7","♣"],["9","♠"],["9","♥"],["8","♠"],["8","♥"],["8","♦"]]} },
+      flop:{ bet:"打つなら<b>50〜75%ポット</b>。ペアの保護とドローのセミブラフを兼ねる", betFreq:"頻度：中くらい",
+        betNote:"33%の小さいベットはドローに安く見せてしまい、ペアも守れない",
+        call:[["33%","ok","コール"],["50%","ok","コール"],["75%","cond","条件付き"],["100%〜","no","基本降りる"]],
+        raise:"相手のレンジが<b>広い／キャップされている</b>とき、<b>相手ベットの約3倍</b>。降ろせなくても改善アウツが残る",
+        raiseFreq:"頻度：コールと同程度まで",
+        fold:"vs 100%以上は基本フォールド。OOPで大きなベットを受けたときも無理しない" },
+      turn:[
+        P([["7","♠"]],"ストレート完成／ツーペア・トリップスに改善",["bet","バリュー 75%"],"強くなった分だけ大きく取る",
+          ["dots",4,"","改善して強い部類","相手のワンペアには大きく勝ちます。フラッシュ等が完成するボードではその分だけ慎重に。"],
+          "<b>75%ポット</b>で取る","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取ることを検討。<b>フォールド：</b>ドロー完成ボードでの大きな圧力だけ慎重に"),
+        P([["K","♥"]],"オーバーカード",["check","チェック多め"],"相手のトップペアに逆転された可能性。安くリバーを見るか降り寄り",
+          ["bar",20,"20%","改善約9アウツ・あと1枚","改善アウツは約9枚で20%。ただしペア自体は逆転されやすくなりました。"],
+          "<b>チェック中心</b>。打つ理由は弱い","ocxx",
+          "<b>レイズ：</b>基本しない。<b>フォールド：</b>vs 75%以上。vs 50%はIPで改善時に大きく取れる場合だけ"),
+        P([["2","♣"]],"ブランク（ペア＋ドローのまま）",["check","安く見る"],"チェックで安くリバーへ。相手のベットは小さいものだけコール",
+          ["bar",20,"20%","改善約9アウツ・あと1枚","フロップの改善35%は2枚見た場合の数字。ターンでは残り1枚で20%。ペアが相手のブラフに勝つ分、少し広く守れます。"],
+          "<b>チェック中心</b>。打つなら75%（セミブラフとして）","ocxx",
+          "<b>レイズ：</b>相手がキャップされているときだけ約3倍。<b>フォールド：</b>vs 75%以上は基本降りる"),
+        P([["6","♦"]],"ボードがペアる／危険カード",["check","慎重に"],"相手のフルハウスやツーペアを警戒。大きな圧力には降りる",
+          ["bar",20,"20%","改善約9アウツ・実質は割引","改善してもフルハウスに負ける場合があり、見かけのアウツほど価値はありません。"],
+          "<b>チェック</b>。大きく打たない","cxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 50%以上") ],
+      river:[
+        P([["7","♠"]],"ストレート完成",["bet","バリュー 75%"],"厚く取る",
+          ["dots",4,"","ストレート完成","相手のワンペア〜ツーペアに大きく勝ちます。"],
+          "<b>75%ポット</b>","oooo",
+          "<b>レイズ：</b>相手のベットには返して取ることを検討。<b>フォールド：</b>フラッシュ完成ボードでの大きな圧力だけ慎重に"),
+        P([["8","♦"]],"ツーペア／トリップスに改善",["bet","バリュー 50〜75%"],"コールしてくれる弱いハンドがあるときだけ打つ",
+          ["dots",3,"","ツーペア級","相手のワンペアには勝ち、セット以上には負けます。"],
+          "<b>50〜75%ポット</b>で薄め〜標準","oocc",
+          "<b>レイズ：</b>基本コール止まり。<b>フォールド：</b>大きなレイズには降り寄り"),
+        P([["2","♣"]],"ペアのまま（ブランク）",["check","チェックでショーダウン"],"ブラフはしない。相手の小さいベットなら1回キャッチ可",
+          ["dots",2,"","ペアのみ","相手のブラフには勝ちますが、バリューベットには負けます。この層の大きなリバーベットはブラフ不足気味です。"],
+          "<b>チェック</b>。OOPで大きなベットを受けたくないときだけブロックベット25〜33%","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上。微妙なキャッチは降りる"),
+        P([["K","♥"]],"オーバーカード／危険カードでペアのまま",["check","チェック"],"逆転された可能性が高い。安く済ませる",
+          ["dots",1,"","弱いペア","相手のトップペアや完成ハンドに負けている可能性が高くなりました。"],
+          "<b>チェック</b>。打たない","cxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 50%以上。vs 33%も相手のブラフが多いと読めるときだけ") ] },
+
+    { id:"backdoor", group:"ドロー（アウツ順）", name:"バックドロー", chip:"完成まで4%＋4%",
+      verdict:"<b>安いときだけ</b>付き合う。大きなベットを払うハンドではない",
+      hole:[["J","♠"],["10","♠"]], board:[["Q","♠"],["8","♦"],["3","♣"]],
+      note:"♠が<b>あと2枚連続</b>でフラッシュ、<b>Kと9</b>（または9と7）が揃えばストレート。どちらもターン＋リバーの2枚が必要。",
+      strength:{ bars:[["ターンで完成（次の1枚）",0,"mid","0%"],["リバーまでに完成",8,"mid","8%"]],
+        text:"内訳はフラッシュ完成まで4%＋ストレート完成まで4%。価値の中心は完成率ではなく、ターンでドローに育ったときの継続と、ペアを拾う可能性です。" },
+      flop:{ bet:"ドライなボードで<b>33%のレンジベット</b>の一部として打てる", betFreq:"頻度：ボード次第",
+        betNote:"大きく打つ理由はない。ウェット／ローボードでは打たない",
+        call:[["33%以下","cond","条件付き"],["50%","no","フォールド"],["75%","no","フォールド"],["100%〜","no","フォールド"]],
+        raise:"基本しない。<b>ブロッカー</b>が強いときだけ、<b>約3倍</b>でまれに",
+        raiseFreq:"頻度：まれ",
+        fold:"vs 50%以上はフォールド。バックドア2種類＋オーバーカードが揃ったときだけ vs 33% をコール" },
+      turn:[
+        P([["5","♠"]],"ドローに育った（フラドロ／OESD化）",["bet","そのドローとして継続"],"フラッシュドローやOESDの項目の流れで打つ・コールする。ここからが本番（例は♠が落ちてフラッシュドロー化）",
+          ["bar",20,"20%","フラドロ化9アウツ・あと1枚","フラッシュドロー化なら9アウツで20%、OESD化なら8アウツで17%。育ったドローの数字で判断します。"],
+          "<b>75%ポット</b>でセミブラフ継続","oocx",
+          "<b>レイズ：</b>相手がキャップされているとき約3倍。<b>フォールド：</b>vs 100%以上"),
+        P([["J","♦"]],"ペアを拾った",["check","安くショーダウンへ"],"ミドルペアとして扱う。大きなベットには付き合わない",
+          ["bar",11,"11%","改善5アウツ・あと1枚","ツーペア／トリップスへの改善は5アウツで11%。価値の中心は今のペアです。"],
+          "<b>チェック中心</b>で安くショーダウンへ","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上"),
+        P([["2","♣"]],"ブランク（何も拾えなかった）",["check","諦め寄り"],"チェックして、相手のベットには降りる。リバー1枚では完成しない",
+          ["bar",13,"13%","ペアを拾う6アウツだけ","フラッシュ／ストレートの完成は0%。ペアを拾う13%だけではベットを払う理由になりません。"],
+          "<b>打たない</b>","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる"),
+        P([["A","♥"]],"オーバーカード",["bet","バレル検討"],"相手を降ろしやすいカード。打つなら大きく、頻度は低めに",
+          ["bar",22,"22%","ペア6枚＋ガット4枚＝10アウツ","例ではKでストレート、J・10でペア。ただしペアは相手のAペア等に負けるため、実質の勝率は割り引かれます。主な価値は相手を降ろす力です。"],
+          "<b>75%ポット前後</b>でバレルを検討（頻度は低め）","ocxx",
+          "<b>レイズ：</b>ブロッカーが強いときだけ約3倍。<b>フォールド：</b>vs 75%以上。vs 50%はIPで完成時に大きく取れる場合だけ") ],
+      river:[
+        P([["K","♠"]],"完成した",["bet","バリュー 75%〜"],"2枚連続で完成したハンドは相手から見えにくい。厚く取る",
+          ["dots",5,"","完成","相手のワンペア〜ツーペアから厚く取れます。"],
+          "<b>75%ポット〜</b>","oooo",
+          "<b>レイズ：</b>相手のベットには大きく返して取る。<b>フォールド：</b>ほぼなし"),
+        P([["J","♦"]],"ペアを拾えた",["check","チェックでショーダウン"],"ミドルペア級。大きなベットには付き合わない",
+          ["dots",2,"","ペアのみ","相手のブラフには勝ちますが、バリューベットには負けます。"],
+          "<b>チェック中心</b>。OOPならブロックベット25〜33%も選択肢","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上"),
+        P([["2","♣"]],"外した（ブロッカーあり）",["raise","条件付きブラフ"],"相手の強いハンドをブロックする札がある場合だけ",
+          ["dots",1,"","外れ・ショーダウン価値なし","勝ち筋はブラフだけ。ブロッカーがあるときだけ打ちます。"],
+          "<b>75〜100%ポットでブラフ</b>","xxxx",
+          "<b>レイズ：</b>基本は自分から打つ形。<b>フォールド：</b>相手のベットにはコールしない"),
+        P([["3","♥"]],"外した（ブロッカーなし）",["check","諦める"],"根拠のないブラフはしない",
+          ["dots",1,"","外れ・ショーダウン価値なし","相手のコールレンジを薄くできないため、ブラフの成功率が足りません。"],
+          "<b>打たない</b>。チェックして諦める","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる") ] },
+
+    { id:"toppair", group:"メイドハンド（すでにペア以上）", name:"トップペア", chip:"キッカーで激変",
+      verdict:"強いキッカーは<b>バリュー</b>、弱いキッカーは<b>「1〜2回まで」</b>のハンド",
+      hole:[["A","♠"],["K","♦"]], board:[["K","♠"],["7","♣"],["2","♦"]],
+      note:"同じ「Kのトップペア」でも、キッカー（横の札）が<b>Aなら主力</b>、<b>5なら1〜2回まで</b>。",
+      strength:{ big:[["ターンで改善（次の1枚）","11%"],["リバーまでに改善","20%"]], dots:[["トップキッカー（A等）",4,"3ストリート狙える主力"],["弱いキッカー",2,"1〜2回まで。大きな圧力には降りる"]],
+        text:"<b>今の強さ</b>：相手のワンペア以下には大きく有利、ツーペア以上には不利。<b>逆転の危険</b>：オーバーカードとドロー完成カード。" },
+      flop:{ bet:"<b>薄いバリューは25〜50%</b>。ドライなボードでは33%で広く取りにいく", betFreq:"頻度：高め",
+        betNote:"ウェットなボードで大きく打つと「より強いハンドだけ」が残る。75%は強いキッカーのときだけ",
+        call:[["33%","ok","コール"],["50%","ok","コール"],["75%","cond","強いキッカーのみ"],["100%〜","no","弱いと降りる"]],
+        raise:"ドローが多いボードで、弱いペアやドローから取るために<b>約3倍</b>",
+        raiseFreq:"頻度：少なめ",
+        fold:"弱いキッカーは大きなベット・レイズに降りる。SPRが大きい（SRP）ではワンペアは心中ハンドではない" },
+      turn:[
+        P(null,"オーバーカードが落ちた",["check","チェック多め"],"相手のトップペアに逆転された可能性（自分がその札を持っていればツーペア改善で別扱い）",
+          ["bar",11,"11%","改善5アウツ・あと1枚","改善はツーペア／トリップスへの5アウツで11%。本命は改善ではなく、逆転の危険を避けることです。"],
+          "<b>チェックか33%以下</b>。ポットを大きくしない","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上。弱いキッカーはvs 50%でも降り寄り"),
+        P([["3","♣"]],"ブランク",["bet","バリュー継続 50〜75%"],"弱いペアやドローから取り続ける",
+          ["bar",11,"11%","改善5アウツ・強さは維持","今勝っている相手の弱いペアやドローから取るのが価値の中心。キッカーが強いほど大きく打てます。"],
+          "<b>50〜75%ポット</b>でバリュー継続","oooc",
+          "<b>レイズ：</b>ドローが多いボードで約3倍も時々。<b>フォールド：</b>弱いキッカーは大きなレイズに降りる。vs 100%は強いキッカーだけ"),
+        P(null,"ドロー完成カード（フラッシュ／ストレート）",["check","スローダウン"],"チェックか小さく。相手の大きなベットには弱いキッカーから降りる",
+          ["dots",2,"","逆転の危険大","完成したドローに負けている可能性が上がりました。ワンペアの価値は大きく下がります。"],
+          "<b>チェックか33%以下</b>","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上"),
+        P([["7","♦"]],"ボードがペアる／自分が改善",["bet","改善したら大きく"],"自分がツーペア・トリップスになったら大きく。ただのボードペアなら慎重に",
+          ["dots",3,"","改善すれば強い部類","自分が改善した場合はツーペア級として扱います。ボードがペアっただけなら価値は下がります。"],
+          "<b>改善したら75%ポット</b>。ボードペアのみなら50%以下","oooc",
+          "<b>レイズ：</b>改善したときは約3倍を検討。<b>フォールド：</b>ボードペア＋大きなレイズには慎重に") ],
+      river:[
+        P([["K","♦"]],"ツーペア／トリップスに改善",["bet","バリュー 50〜75%"],"強くなった分だけ取る",
+          ["dots",4,"","ツーペア級以上","相手のワンペアには大きく勝ちます。"],
+          "<b>50〜75%ポット</b>","oooo",
+          "<b>レイズ：</b>相手のベットには返して取ることを検討。<b>フォールド：</b>フルハウスが濃いボードでの大きなレイズだけ慎重に"),
+        P([["3","♣"]],"ブランク（強いまま）",["bet","薄いバリュー 25〜50%"],"「コールしてくれる弱いハンド」を言えるときだけ打つ。言えなければチェック",
+          ["dots",3,"","トップペアのまま","相手のワンペア以下には勝ち、ツーペア以上と完成したドローには負けます。キッカーで強さが大きく変わります。"],
+          "<b>25〜50%ポット</b>の薄いバリュー","oooc",
+          "<b>レイズ：</b>基本しない。<b>フォールド：</b>この層の大きなリバーベットはブラフ不足気味。弱いキッカーは降り、vs 100%は強いキッカーだけ"),
+        P(null,"オーバーカードが落ちた",["check","チェック"],"逆転された可能性。ショーダウンで勝負し、ブラフはしない",
+          ["dots",2,"","逆転の危険大","相手のトップペアに負けている可能性が高くなりました。"],
+          "<b>チェック</b>でショーダウン狙い","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上"),
+        P(null,"ドロー完成カード",["check","チェック"],"完成したドローに負けている可能性。大きなベットには降り寄り",
+          ["dots",2,"","逆転の危険大","ワンペアの価値は大きく下がっています。"],
+          "<b>チェック</b>","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上。vs 50%は強いキッカー＋ブロッカーがあるときだけ") ] },
+
+    { id:"overpair", group:"メイドハンド（すでにペア以上）", name:"オーバーペア", chip:"強いバリュー",
+      verdict:"強いバリューハンド。ただし<b>大きなレイズはセットのサイン</b>",
+      hole:[["Q","♥"],["Q","♠"]], board:[["J","♣"],["7","♦"],["2","♠"]],
+      note:"ボードの一番高い札（J）より自分のペア（Q）が上＝オーバーペア。",
+      strength:{ big:[["ターンで改善（次の1枚）","4%"],["リバーまでに改善","8%"]], dots:[["ドライなボード",4,"トップペアより明確に強い"],["ウェットなボード",3,"ドローとツーペアに注意"]],
+        text:"<b>逆転の危険</b>：見えないセット／ツーペアと、オーバーカード（相手のトップペア完成）。" },
+      flop:{ bet:"ドライなら<b>33〜50%</b>で広く、ウェットなら<b>75%</b>でドローに値付けする", betFreq:"頻度：高め",
+        call:[["33%","ok","コール"],["50%","ok","コール"],["75%","ok","コール"],["100%","ok","基本可"]],
+        raise:"ウェットなボードでドローに高く払わせるとき<b>約3倍</b>",
+        raiseFreq:"頻度：時々",
+        fold:"フロップではほぼ降りない。ただしターン以降の大きなレイズには慎重に（相手はセット／ツーペア級に寄る）。3betポット（SPR約5）ではスタックオフ圏" },
+      turn:[
+        P([["A","♠"]],"オーバーカード",["check","チェック／小さく"],"相手のトップペアに逆転された可能性。ポットを大きくしない",
+          ["bar",4,"4%","改善2アウツ・あと1枚","セットへの改善は2アウツで4%しかなく、ほぼ期待しません。価値は今の強さそのものです。"],
+          "<b>チェックか33%以下</b>","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上"),
+        P([["3","♣"]],"ブランク",["bet","バリュー継続 75%"],"弱いペアやドローから取り続ける",
+          ["dots",4,"","強さは維持","相手のトップペア以下には大きく勝ちます。負けるのはセット／ツーペア級だけです。"],
+          "<b>75%ポット</b>でバリュー継続","oooc",
+          "<b>レイズ：</b>ウェットなボードでドローに高く払わせるとき約3倍。<b>フォールド：</b>大きなレイズはセットのサインとして慎重に。vs 100%は条件付き"),
+        P([["10","♥"]],"ドロー完成／コネクトカード",["check","スローダウン"],"チェック寄り。相手の大きなベットには慎重に",
+          ["dots",3,"","逆転の危険が上昇","ストレート等の完成や強いドローに追いつかれた可能性が上がりました。"],
+          "<b>チェックか50%以下</b>","oocx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 100%以上、大きなレイズ"),
+        P([["Q","♦"]],"セットに改善",["bet","大きく 75%〜"],"一気に強くなった。ポットを育てる",
+          ["dots",5,"","セット完成","ナッツ級〜準ナッツ。相手のワンペア〜ツーペアから厚く取ります。"],
+          "<b>75%ポット〜</b>で大きく取る","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取る。<b>フォールド：</b>ほぼなし") ],
+      river:[
+        P([["Q","♦"]],"セットに改善",["bet","バリュー 75%〜"],"厚く取る",
+          ["dots",5,"","セット完成","相手のコールレンジのほぼ全てに勝ちます。"],
+          "<b>75%ポット〜</b>","oooo",
+          "<b>レイズ：</b>相手のベットには大きく返して取る。<b>フォールド：</b>ほぼなし"),
+        P([["3","♣"]],"ブランク（強いまま）",["bet","バリュー 50〜75%"],"コールしてくれる弱いペアがあるなら打つ",
+          ["dots",4,"","オーバーペアのまま","相手のワンペアには勝ち、セット／ツーペア／完成したドローには負けます。"],
+          "<b>50〜75%ポット</b>","oooc",
+          "<b>レイズ：</b>相手の小さいベットには検討。<b>フォールド：</b>大きなレイズはセットのサイン。微妙なキャッチは降りる"),
+        P([["A","♠"]],"オーバーカードが落ちた",["check","チェック"],"逆転された可能性。ショーダウン狙い",
+          ["dots",2,"","逆転の危険大","相手のトップペアに負けている可能性が高くなりました。"],
+          "<b>チェック</b>","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上"),
+        P([["10","♥"]],"ドロー完成カード",["check","チェック"],"完成したドローに負けている可能性",
+          ["dots",2,"","逆転の危険大","ワンペアの価値は大きく下がっています。"],
+          "<b>チェック</b>","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上。vs 50%はブロッカーがあるときだけ") ] },
+
+    { id:"twopair", group:"メイドハンド（すでにペア以上）", name:"ツーペア", chip:"バリュー確定寄り",
+      verdict:"バリューを取りにいくハンド。<b>レイズにも強く</b>出られる",
+      hole:[["K","♠"],["J","♦"]], board:[["K","♥"],["J","♣"],["4","♠"]],
+      note:"Kのペア＋Jのペア＝ツーペア。ワンペアには大きく勝っています。",
+      strength:{ big:[["ターンで改善（次の1枚）","9%"],["リバーまでに改善","16.5%"]], dots:[["今の強さ",4,"チェックレイズのバリュー側の中心"]],
+        text:"<b>逆転の危険</b>：ボードがペアになるとフルハウスに負ける。ドロー完成カードにも注意。" },
+      flop:{ bet:"<b>厚いバリューは75%〜</b>。ウェットなボードほど大きく、ドライなら50〜75%", betFreq:"頻度：高め",
+        call:[["33%","ok","コール"],["50%","ok","コール"],["75%","ok","コール"],["100%〜","ok","ほぼ可"]],
+        raise:"<b>レイズしてバリュー</b>が基本、<b>約3倍</b>。ドローとワンペアから取る",
+        raiseFreq:"頻度：多め",
+        fold:"ほぼ降りない。降りるのはストレート／フラッシュ完成ボードで大きな圧力を受けたときくらい" },
+      turn:[
+        P([["3","♣"]],"ブランク",["bet","バリュー継続 75%"],"取り続ける。相手のドローに安く見せない",
+          ["bar",9,"9%","改善4アウツ・強さは維持","フルハウスへの改善は4アウツで9%。価値の中心は今のツーペアです。"],
+          "<b>75%ポット</b>でバリュー継続","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取る。<b>フォールド：</b>ほぼなし"),
+        P([["4","♦"]],"ボードがペアる",["check","慎重に小さく"],"自分のツーペアの価値が下がり、相手のフルハウスもあり得る",
+          ["dots",3,"","価値が低下","ボードのペアで相手のワンペアがツーペアに追いつき、フルハウスにも負けます。"],
+          "<b>チェックか50%以下</b>","oocx",
+          "<b>レイズ：</b>基本コール止まり。<b>フォールド：</b>vs 100%以上、大きなレイズ"),
+        P([["Q","♥"]],"ドロー完成カード",["check","スローダウン"],"チェック寄り。相手の大きなベットには慎重に",
+          ["dots",3,"","逆転の危険が上昇","ストレート／フラッシュの完成に負けている可能性が上がりました。"],
+          "<b>チェックか50%以下</b>","oocx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 100%以上"),
+        P([["K","♦"]],"フルハウスに改善",["bet","大きく 75%〜"],"ポットを育てる",
+          ["dots",5,"","フルハウス完成","ほぼ負けません。相手のワンペア〜ツーペアから厚く取ります。"],
+          "<b>75%ポット〜</b>で大きく取る","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取る。<b>フォールド：</b>ほぼなし") ],
+      river:[
+        P([["K","♦"]],"フルハウスに改善",["bet","バリュー 75%〜"],"厚く取る。オーバーベットも検討",
+          ["dots",5,"","フルハウス完成","相手のコールレンジのほぼ全てに勝ちます。"],
+          "<b>75%ポット〜オーバーベット</b>","oooo",
+          "<b>レイズ：</b>相手のベットには大きく返して取る。<b>フォールド：</b>ほぼなし"),
+        P([["3","♣"]],"ブランク（強いまま）",["bet","バリュー 75%〜"],"厚く取る",
+          ["dots",4,"","ツーペアのまま","相手のワンペアと弱いツーペアには勝ち、セット以上には負けます。"],
+          "<b>75%ポット〜</b>","oooc",
+          "<b>レイズ：</b>相手の小さいベットには検討。<b>フォールド：</b>大きなレイズには慎重に。vs 100%は相手のライン次第"),
+        P([["4","♦"]],"ボードがペアった",["bet","薄く／チェック"],"コールしてくれる弱いハンドが減る。サイズを落とすかチェック",
+          ["dots",3,"","価値が低下","相手のフルハウスに負け、ワンペアにも追いつかれました。"],
+          "<b>25〜50%ポット</b>の薄いバリューかチェック","oocx",
+          "<b>レイズ：</b>基本コール止まり。<b>フォールド：</b>vs 100%以上"),
+        P([["Q","♥"]],"ドローが完成したボード",["check","チェック／薄く"],"完成ハンドに負けている可能性。大きな圧力は降り寄り",
+          ["dots",3,"","逆転の危険大","ストレート／フラッシュの完成に負けている可能性が上がりました。"],
+          "<b>チェックか33%以下</b>","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上。相手のブラフが残るラインならvs 50%までキャッチ可") ] },
+
+    { id:"nuts", group:"メイドハンド（すでにペア以上）", name:"セット以上（強いメイド）", chip:"バリュー確定級", hot:true,
+      verdict:"<b>大きく取る</b>。遅らせず、ポットを育てる",
+      hole:[["7","♠"],["7","♦"]], board:[["7","♣"],["K","♥"],["2","♠"]],
+      note:"手札のペア＋ボードの1枚で3枚揃い＝セット。相手からは見えにくく、大きく取れる代表格。",
+      strength:{ big:[["ターンで改善（次の1枚）","15%"],["リバーまでに改善","28%"]], dots:[["今の強さ",5,"その時点のナッツ級〜準ナッツ"]],
+        text:"<b>逆転の危険</b>：ドロー完成カードだけ。モノトーンボードの低いフラッシュ等、一部はチェックに回ることもある。" },
+      flop:{ bet:"<b>75%〜オーバーベット</b>。ナッツ優位があるなら大きく", betFreq:"頻度：高め",
+        betNote:"SRPではポット以下を3回打ってもオールインに届かない。どこかでレイズかオーバーベットが必要",
+        call:[["33%","ok","余裕"],["50%","ok","コール可"],["75%","ok","コール可"],["100%〜","ok","制限なし"]],
+        raise:"コールで済ませず<b>レイズしてポットを育てる</b>、<b>約3倍</b>",
+        raiseFreq:"頻度：多め",
+        fold:"降りない。スロープレイは「相手が勝手に打ってくれる」ときだけ" },
+      turn:[
+        P([["3","♣"]],"ブランク",["bet","バリュー継続 75%〜"],"取り続ける。遅らせずポットを育てる",
+          ["dots",5,"","ナッツ級のまま","相手のワンペア〜ツーペアから厚く取ります。"],
+          "<b>75%ポット〜</b>","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取る。<b>フォールド：</b>なし"),
+        P([["A","♥"]],"オーバーカード",["bet","バリュー継続 75%〜"],"相手のトップペアが完成して、むしろ払ってくれやすい",
+          ["dots",5,"","ナッツ級のまま","オーバーカードは相手のトップペア完成の札。セット級の強さは変わりません。"],
+          "<b>75%ポット〜</b>で大きく取る","oooo",
+          "<b>レイズ：</b>相手のベットには約3倍で返して取る。<b>フォールド：</b>なし"),
+        P([["K","♦"]],"ボードがペアる（フルハウス完成）",["bet","大きく"],"ほぼ負けない。相手が怖がるなら少し小さめも可",
+          ["dots",5,"","フルハウス完成","相手のコールレンジのほぼ全てに勝ちます。"],
+          "<b>75%ポット〜</b>。相手が怖がって降りそうなら50%まで落とす","oooo",
+          "<b>レイズ：</b>相手のベットには大きく返して取る。<b>フォールド：</b>なし"),
+        P([["9","♥"]],"ドロー完成カード",["bet","バリューだが調整"],"それでも打つ価値はあるが、相手の大きなレイズには慎重に（例は♥が増えてフラッシュが可能になった形）",
+          ["bar",22,"22%","改善10アウツ・あと1枚","セットはフルハウス以上への改善が10アウツで22%。ドローが完成しても逆転し返す redraw が残るのが強みです。"],
+          "<b>75%ポット</b>でバリュー継続（サイズは調整）","oooc",
+          "<b>レイズ：</b>基本コール止まり。<b>フォールド：</b>完成が濃い上での大きなレイズだけ慎重に") ],
+      river:[
+        P([["3","♣"]],"ブランク／オーバーカード（ナッツ級のまま）",["bet","バリュー 75%〜オーバーベット"],"相手がキャップされている場面ではオーバーベットが最大EVになりやすい",
+          ["dots",5,"","ナッツ級のまま","相手のコールレンジのほぼ全てに勝ちます。"],
+          "<b>75%ポット〜オーバーベット</b>","oooo",
+          "<b>レイズ：</b>コールで済ませず大きく返して取る。<b>フォールド：</b>なし"),
+        P([["K","♦"]],"ボードがペアった（フルハウス）",["bet","バリュー 75%〜"],"厚く取る",
+          ["dots",5,"","フルハウス完成","ほぼ負けません。"],
+          "<b>75%ポット〜オーバーベット</b>","oooo",
+          "<b>レイズ：</b>相手のベットには大きく返して取る。<b>フォールド：</b>なし"),
+        P(null,"ドローが完成したボード",["bet","バリュー 50〜75%"],"それでも強いが、完成ハンドには負ける分だけ薄く",
+          ["dots",4,"","強いが完成には負ける","相手のワンペア〜ツーペアには勝ち、完成したストレート／フラッシュには負けます。"],
+          "<b>50〜75%ポット</b>","oooc",
+          "<b>レイズ：</b>基本コール止まり。<b>フォールド：</b>完成が濃い上での大きなレイズだけ慎重に"),
+        P(null,"明らかに負けが濃いボード（4枚フラッシュ等）",["check","慎重に引く"],"自分のハンドが明確に負けていそうなときだけ引く",
+          ["dots",2,"","負けが濃い","ボード自体が強いため、セット級でも価値が大きく下がります。"],
+          "<b>チェック</b>。大きく打たない","cxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 50%以上。vs 33%も相手のブラフが多いと読めるときだけ") ] },
+
+    { id:"midpair", group:"メイドハンド（すでにペア以上）", name:"ミドル・ボトムペア", chip:"ショーダウン狙い",
+      verdict:"打たずに<b>安くショーダウン</b>へ。大きなベットには付き合わない",
+      hole:[["9","♠"],["8","♥"]], board:[["K","♣"],["9","♦"],["3","♠"]],
+      note:"ボードにKがあるので9ペアは「中の下」。相手のブラフには勝てますが、Kを持たれると負けます。",
+      strength:{ big:[["ターンで改善（次の1枚）","11%"],["リバーまでに改善","20%"]], dots:[["今の強さ",2,"ブラフには勝つ、バリューには負ける"]],
+        text:"<b>逆転の危険</b>：オーバーカードが落ちるたびに相対的に弱くなる。" },
+      flop:{ bet:"<b>基本打たない</b>。ベットすると「強いハンドだけ」にコールされて損をする", betFreq:"頻度：低め",
+        call:[["33%","cond","1回まで"],["50%","no","慎重に"],["75%","no","降りる"],["100%〜","no","降りる"]],
+        raise:"基本しない（ペア＋ドローのときだけ別）",
+        raiseFreq:"頻度：ほぼなし",
+        fold:"ターンで大きなベットが来たら降りる。チェックしてポットを小さく保つのが本線" },
+      turn:[
+        P([["8","♦"]],"改善した（ツーペア／トリップス）",["bet","バリューに転換"],"強くなった分だけ打ってよい",
+          ["dots",4,"","改善して強い部類","相手のワンペアには大きく勝ちます。"],
+          "<b>50〜75%ポット</b>でバリューに転換","oooc",
+          "<b>レイズ：</b>約3倍も時々検討。<b>フォールド：</b>大きなレイズには慎重に"),
+        P([["A","♠"]],"オーバーカード",["check","チェック"],"さらに弱くなった。相手のベットには降り寄り",
+          ["bar",11,"11%","改善5アウツ・あと1枚","改善は5アウツで11%。オーバーカードが落ちるたび相対的に弱くなります。"],
+          "<b>チェック</b>。打たない","cxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 50%以上"),
+        P([["2","♣"]],"ブランク",["check","安く見る"],"チェックでショーダウンへ。相手の2回目の大きなベットには降りる",
+          ["bar",11,"11%","改善5アウツ・あと1枚","改善すればバリューに転換できますが、しなければ安くショーダウンへ向かいます。"],
+          "<b>チェック</b>でポットを小さく保つ","ocxx",
+          "<b>レイズ：</b>しない（ペア＋ドローのときだけ別）。<b>フォールド：</b>vs 75%以上"),
+        P([["10","♥"]],"ドロー完成／危険カード",["check","チェック"],"相手のレンジが強くなった。無理に続けない",
+          ["dots",1,"","弱いペア","完成ハンドやトップペアに負けている可能性が高くなりました。"],
+          "<b>チェック</b>。打たない","cxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 50%以上") ],
+      river:[
+        P([["8","♦"]],"改善した（ツーペア／トリップス）",["bet","バリュー 50〜75%"],"強くなった分だけ取る",
+          ["dots",4,"","改善して強い部類","相手のワンペアには大きく勝ちます。"],
+          "<b>50〜75%ポット</b>","oooc",
+          "<b>レイズ：</b>相手の小さいベットには検討。<b>フォールド：</b>大きなレイズには慎重に"),
+        P([["2","♣"]],"ブランク（そのまま）",["check","チェックでショーダウン"],"OOPで大きなベットを受けたくないときだけブロックベットも選択肢",
+          ["dots",2,"","ミドルペアのまま","相手のブラフには勝ちますが、バリューベットには負けます。"],
+          "<b>チェック</b>。OOPならブロックベット25〜33%も可","ocxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 75%以上。小さいベット（33%程度）だけ1回キャッチ可"),
+        P([["A","♠"]],"オーバーカードが落ちた",["check","チェック"],"逆転された可能性が高い",
+          ["dots",1,"","弱いペア","相手のトップペアに負けている可能性が高くなりました。"],
+          "<b>チェック</b>。打たない","cxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 50%以上"),
+        P([["10","♥"]],"ドローが完成したボード",["check","チェック"],"完成ハンドに負けている可能性。微妙なキャッチは降りる",
+          ["dots",1,"","弱いペア","ブラフキャッチャーとしては弱い部類です。"],
+          "<b>チェック</b>","cxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>vs 50%以上。vs 33%もブロッカーがあるときだけ") ] },
+
+    { id:"air", group:"何もない", name:"何もない（エアー）", chip:"ペアなし・ドローなし",
+      verdict:"勝ち筋は<b>相手を降ろす</b>か、<b>ターンで拾う</b>かのどちらか",
+      hole:[["A","♣"],["Q","♦"]], board:[["K","♠"],["8","♥"],["3","♦"]],
+      note:"ペアもドローもなし。AかQが落ちればトップペアになる、が今は負けています。",
+      strength:{ big:[["ターンで改善（次の1枚）","13%"],["リバーまでに改善","24%"]], dots:[["今の強さ",1,"ショーダウンではほぼ勝てない"]],
+        text:"<b>勝ち筋</b>：①相手を降ろす ②ターンでペア／ドローを拾う。どちらも無ければ諦める。" },
+      flop:{ bet:"ドライなハイカードボードでは<b>33%のレンジベット</b>の一部として打てる", betFreq:"頻度：ボード次第",
+        betNote:"ウェット／ローボードでは打たない（相手のレンジが強い）",
+        call:[["33%","cond","条件付き"],["50%","no","フォールド"],["75%","no","フォールド"],["100%〜","no","フォールド"]],
+        raise:"<b>ブロッカー</b>（相手の強いハンドをブロックする札）があるときだけ、<b>約3倍</b>",
+        raiseFreq:"頻度：まれ",
+        fold:"相手のベットには基本フォールド。vs 33%でも、オーバーカード＋バックドアドローがなければ降りる" },
+      turn:[
+        P([["A","♦"]],"ペア／ドローを拾った",["bet","そのハンドとして継続"],"トップペアやドローになったら、その項目の流れで打つ（バレル継続）",
+          ["dots",3,"","ペア／ドローに改善","拾ったハンドの強さで判断します。トップペアならトップペア、ドローならそのドローの数字です。"],
+          "<b>50〜75%ポット</b>でバレル継続","oocx",
+          "<b>レイズ：</b>ドロー化＋相手がキャップされているとき約3倍。<b>フォールド：</b>vs 100%以上"),
+        P(null,"オーバーカード（相手がキャップされやすい）",["bet","バレル検討"],"相手を降ろしやすいカード。自分がその札を持っていない場合",
+          ["bar",13,"13%","ペアを拾う6アウツ・あと1枚","ペアを拾う確率は13%。主な価値は相手を降ろす力です。"],
+          "<b>75%ポット前後</b>でバレルを検討","cxxx",
+          "<b>レイズ：</b>ブロッカー＋相手がキャップされているときだけ約3倍。<b>フォールド：</b>vs 50%以上"),
+        P([["2","♣"]],"ブランク",["check","諦め寄り"],"チェックして、相手のベットには降りる",
+          ["bar",13,"13%","ペアを拾う6アウツだけ","何も拾えなければ勝ち筋はブラフだけで、無理に続ける理由はありません。"],
+          "<b>打たない</b>","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる"),
+        P(null,"ドロー完成／相手側のカード",["check","諦める"],"相手のレンジが強くなった。ブラフも通りにくい",
+          ["dots",1,"","何もないまま","相手の完成ハンドや強いペアが増え、降ろしにくくなりました。"],
+          "<b>打たない</b>","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる") ],
+      river:[
+        P([["A","♦"]],"ペアを拾えた",["check","チェック／薄いバリュー"],"トップペアの項目の流れへ",
+          ["dots",3,"","トップペア級","相手のワンペア以下には勝ち、ツーペア以上には負けます。"],
+          "<b>チェックか25〜50%ポット</b>の薄いバリュー","oocx",
+          "<b>レイズ：</b>基本しない。<b>フォールド：</b>vs 100%以上"),
+        P([["2","♣"]],"外した（ブロッカーあり）",["raise","条件付きブラフ"],"相手のコールをブロックし、フォールドはブロックしない札がある場合だけ",
+          ["dots",1,"","外れ・ショーダウン価値なし","勝ち筋はブラフだけ。ブロッカーの条件が揃ったときだけ打ちます。"],
+          "<b>75〜100%ポットでブラフ</b>","xxxx",
+          "<b>レイズ：</b>基本は自分から打つ形。<b>フォールド：</b>相手のベットにはコールしない"),
+        P([["3","♥"]],"外した（ブロッカーなし）",["check","諦める"],"根拠のないブラフはしない",
+          ["dots",1,"","外れ・ショーダウン価値なし","相手のコールレンジを薄くできないため、ブラフの成功率が足りません。"],
+          "<b>打たない</b>。チェックして諦める","xxxx",
+          "<b>レイズ：</b>しない。<b>フォールド：</b>相手のベットには降りる") ] }
+    ];
+
+    /* ---------- render helpers ---------- */
+    function esc(s){return s;}
+    function cardHTML(c, cls){
+      var red = (c[1]==="♥"||c[1]==="♦") ? " red" : "";
+      return '<div class="pcard '+(cls||"")+red+'"><span class="r">'+c[0]+'</span><span class="s">'+c[1]+'</span></div>';
+    }
+    function cardsHTML(list, cls){
+      return '<div class="pcards">'+list.map(function(c){return cardHTML(c,cls);}).join("")+'</div>';
+    }
+    function exampleHTML(h, cls){
+      return '<div class="hand-row">'
+        +'<div><div class="gl">あなたの手札</div>'+cardsHTML(h.hole,cls)+'</div>'
+        +'<div class="plus" style="align-self:center">+</div>'
+        +'<div><div class="gl">フロップ</div>'+cardsHTML(h.board,cls)+'</div></div>';
+    }
+    function chipHTML(chip){ return '<span class="chip '+chip[0]+'">'+chip[1]+'</span>'; }
+
+    /* ---------- outs visuals ----------
+       Every outs box shows the actual cards (for the example hole + board),
+       grouped by what they make. The big count is computed from the cards
+       listed, so the number always equals the cards on screen. */
+    function rankCards(r, suits){ return suits.map(function(s){ return [r, s]; }); }
+    function suitCards(s, ranks){ return ranks.map(function(r){ return [r, s]; }); }
+    function outsSpec(title, groups, note){ return {title:title, groups:groups, note:note || ""}; }
+    function outsNote(o, note){ return {title:o.title, groups:o.groups, note:note}; }
+
+    var OUT_COMBO_OE = outsSpec("アウツ", [
+      ["フラッシュになる ♥ 9枚", suitCards("♥", ["A","K","Q","8","7","6","5","4","3"])],
+      ["ストレートになる Q・7（♥以外）6枚",
+        rankCards("Q", ["♠","♦","♣"]).concat(rankCards("7", ["♠","♦","♣"]))]
+    ], "Q♥・7♥はフラッシュとストレートの両方を完成させるため、フラッシュ側で1回だけ数えています。合計15枚。");
+    var OUT_COMBO_GUT = outsSpec("アウツ", [
+      ["フラッシュになる ♥ 9枚", suitCards("♥", ["A","K","Q","10","7","6","5","4","3"])],
+      ["ストレートになる 10（♥以外）3枚", rankCards("10", ["♠","♦","♣"])]
+    ], "10♥はフラッシュとストレートの両方を完成させるため、フラッシュ側で1回だけ数えています。合計12枚。");
+    var OUT_FLUSH = outsSpec("アウツ", [
+      ["残りの ♠ 全部 9枚", suitCards("♠", ["Q","J","10","9","8","7","6","3","2"])]
+    ], "手札A♠5♠とボードK♠4♠は使用中。残りのスペードが全部アウツです。");
+    var OUT_OESD = outsSpec("アウツ", [
+      ["Q でストレート 4枚", rankCards("Q", ["♠","♥","♦","♣"])],
+      ["7 でストレート 4枚", rankCards("7", ["♠","♥","♦","♣"])]
+    ]);
+    var OUT_PAIRDRAW = outsSpec("改善アウツ", [
+      ["7 でストレート 4枚", rankCards("7", ["♠","♥","♦","♣"])],
+      ["9 でトリップス 2枚", rankCards("9", ["♠","♥"])],
+      ["8 でツーペア 3枚", rankCards("8", ["♠","♥","♦"])]
+    ]);
+    var OUT_GUTSHOT = outsSpec("アウツ", [
+      ["J でストレート 4枚だけ", rankCards("J", ["♠","♥","♦","♣"])]
+    ]);
+    var OUT_BACKDOOR_FLOP = outsSpec("ドローに育つカード", [
+      ["ターンで拾うとフラッシュドローになる ♠ 10枚",
+        suitCards("♠", ["A","K","9","8","7","6","5","4","3","2"])]
+    ], "<b>直接アウツは0枚</b>（次の1枚では完成しません）。♠が2枚連続、またはストレートの2枚が揃って初めて完成します。ターンで♠を拾えば、残りの♠9枚がアウツになります。");
+    var OUT_NUTS = outsSpec("改善アウツ", [
+      ["7 でフォーカード 1枚", [["7","♥"]]],
+      ["K がペアってフルハウス 3枚", rankCards("K", ["♠","♦","♣"])],
+      ["2 がペアってフルハウス 3枚", rankCards("2", ["♥","♦","♣"])]
+    ]);
+    var OUT_TWOPAIR = outsSpec("改善アウツ", [
+      ["K でフルハウス 2枚", rankCards("K", ["♦","♣"])],
+      ["J でフルハウス 2枚", rankCards("J", ["♥","♠"])]
+    ]);
+    var OUT_OVERPAIR = outsSpec("改善アウツ", [
+      ["Q でセット 2枚", rankCards("Q", ["♦","♣"])]
+    ]);
+    var OUT_TOPPAIR = outsSpec("改善アウツ", [
+      ["A でツーペア 3枚", rankCards("A", ["♥","♦","♣"])],
+      ["K でトリップス 2枚", rankCards("K", ["♥","♣"])]
+    ]);
+    var OUT_MIDPAIR = outsSpec("改善アウツ", [
+      ["9 でトリップス 2枚", rankCards("9", ["♥","♣"])],
+      ["8 でツーペア 3枚", rankCards("8", ["♠","♦","♣"])]
+    ]);
+    var OUT_AIR = outsSpec("改善アウツ", [
+      ["A でトップペア 3枚", rankCards("A", ["♥","♦","♠"])],
+      ["Q でペア 3枚", rankCards("Q", ["♥","♠","♣"])]
+    ]);
+
+    var FLOP_OUTS = {
+      "combo-oe": OUT_COMBO_OE, "combo-gut": OUT_COMBO_GUT, flush: OUT_FLUSH,
+      oesd: OUT_OESD, pairdraw: OUT_PAIRDRAW, gutshot: OUT_GUTSHOT,
+      backdoor: OUT_BACKDOOR_FLOP, nuts: OUT_NUTS, twopair: OUT_TWOPAIR,
+      overpair: OUT_OVERPAIR, toppair: OUT_TOPPAIR, midpair: OUT_MIDPAIR, air: OUT_AIR
+    };
+
+    /* turn patterns, in the same order as each hand's turn array.
+       null = already complete / no outs to show on that pattern. */
+    var TURN_OUTS = {
+      flush: [null, OUT_FLUSH, OUT_FLUSH,
+        outsNote(OUT_FLUSH, "枚数は同じ9枚でも、完成したフラッシュがフルハウスに負けるため実質の価値は割り引かれます。")],
+      oesd: [null, OUT_OESD, OUT_OESD,
+        outsNote(OUT_OESD, "枚数は同じ8枚でも、完成したストレートがフルハウスに負けるため実質の価値は割り引かれます。")],
+      gutshot: [null,
+        outsSpec("改善アウツ", [
+          ["J でストレート 4枚", rankCards("J", ["♠","♥","♦","♣"])],
+          ["A でトリップス 2枚", rankCards("A", ["♥","♣"])],
+          ["10 でツーペア 3枚", rankCards("10", ["♠","♥","♣"])]
+        ]),
+        OUT_GUTSHOT, OUT_GUTSHOT],
+      "combo-oe": [null, OUT_COMBO_OE, OUT_COMBO_OE,
+        outsNote(OUT_COMBO_OE, "枚数は同じ15枚でも、完成してもフルハウスに負けるため実質の価値は割り引かれます。")],
+      "combo-gut": [null, OUT_COMBO_GUT, OUT_COMBO_GUT,
+        outsNote(OUT_COMBO_GUT, "枚数は同じ12枚でも、完成してもフルハウスに負けるため実質の価値は割り引かれます。")],
+      pairdraw: [null, OUT_PAIRDRAW, OUT_PAIRDRAW,
+        outsNote(OUT_PAIRDRAW, "枚数は同じ9枚でも、改善してもフルハウスに負ける場合があり、実質の価値は割り引かれます。")],
+      backdoor: [
+        outsSpec("アウツ", [
+          ["残りの ♠ 全部 9枚", suitCards("♠", ["A","K","9","8","7","6","4","3","2"])]
+        ], "手札J♠10♠とボードQ♠5♠は使用中。残りのスペードが全部アウツです。"),
+        outsSpec("改善アウツ", [
+          ["J でトリップス 2枚", rankCards("J", ["♥","♣"])],
+          ["10 でツーペア 3枚", rankCards("10", ["♥","♦","♣"])]
+        ]),
+        outsSpec("ペアを拾うカード", [
+          ["J でペア 3枚", rankCards("J", ["♥","♦","♣"])],
+          ["10 でペア 3枚", rankCards("10", ["♥","♦","♣"])]
+        ], "フラッシュ／ストレートの完成は0枚。ペアを拾う6枚だけです。"),
+        outsSpec("アウツ", [
+          ["K でストレート 4枚", rankCards("K", ["♠","♥","♦","♣"])],
+          ["J でペア 3枚", rankCards("J", ["♥","♦","♣"])],
+          ["10 でペア 3枚", rankCards("10", ["♥","♦","♣"])]
+        ])],
+      toppair: [OUT_TOPPAIR, OUT_TOPPAIR, OUT_TOPPAIR,
+        outsSpec("改善アウツ", [
+          ["A でツーペア 3枚", rankCards("A", ["♥","♦","♣"])],
+          ["K でフルハウス 2枚", rankCards("K", ["♥","♣"])]
+        ])],
+      overpair: [OUT_OVERPAIR, OUT_OVERPAIR, OUT_OVERPAIR, null],
+      twopair: [OUT_TWOPAIR, OUT_TWOPAIR, OUT_TWOPAIR, null],
+      nuts: [
+        outsSpec("改善アウツ", [
+          ["7 でフォーカード 1枚", [["7","♥"]]],
+          ["K がペアってフルハウス 3枚", rankCards("K", ["♠","♦","♣"])],
+          ["2 がペアってフルハウス 3枚", rankCards("2", ["♥","♦","♣"])],
+          ["3 がペアってフルハウス 3枚", rankCards("3", ["♥","♦","♠"])]
+        ]),
+        outsSpec("改善アウツ", [
+          ["7 でフォーカード 1枚", [["7","♥"]]],
+          ["K がペアってフルハウス 3枚", rankCards("K", ["♠","♦","♣"])],
+          ["2 がペアってフルハウス 3枚", rankCards("2", ["♥","♦","♣"])],
+          ["A がペアってフルハウス 3枚", rankCards("A", ["♠","♦","♣"])]
+        ]),
+        null,
+        outsSpec("改善アウツ", [
+          ["7 でフォーカード 1枚", [["7","♥"]]],
+          ["K がペアってフルハウス 3枚", rankCards("K", ["♠","♦","♣"])],
+          ["2 がペアってフルハウス 3枚", rankCards("2", ["♥","♦","♣"])],
+          ["9 がペアってフルハウス 3枚", rankCards("9", ["♠","♦","♣"])]
+        ])],
+      midpair: [
+        outsSpec("改善アウツ", [
+          ["9 でフルハウス 2枚", rankCards("9", ["♥","♣"])],
+          ["8 でフルハウス 2枚", rankCards("8", ["♠","♣"])]
+        ]),
+        OUT_MIDPAIR, OUT_MIDPAIR, OUT_MIDPAIR],
+      air: [
+        outsSpec("改善アウツ", [
+          ["Q でツーペア 3枚", rankCards("Q", ["♥","♠","♣"])],
+          ["A でトリップス 2枚", rankCards("A", ["♥","♠"])]
+        ]),
+        OUT_AIR, OUT_AIR, OUT_AIR]
+    };
+
+    function outsHTML(o){
+      if(!o) return "";
+      var count = 0;
+      o.groups.forEach(function(g){ count += g[1].length; });
+      return '<div class="outs-box"><div class="outs-head">'
+        + '<span class="oc-label">'+o.title+'</span>'
+        + '<span class="oc-num">'+count+'</span><span class="oc-unit">枚</span>'
+        + '<span class="oc-sub">下のカード全部</span></div>'
+        + o.groups.map(function(g){
+            return '<div class="outs-group"><div class="og-label">'+g[0]+'</div>'
+              + cardsHTML(g[1], "small") + '</div>';
+          }).join("")
+        + (o.note ? '<p class="small" style="margin-top:8px">'+o.note+'</p>' : '')
+        + '</div>';
+    }
+
+    var view = document.getElementById("view");
+    var topbar = document.getElementById("topbar");
+
+    /* tabs: ハンド選択 / flop / turn / river. Until a hand is selected the
+       three street tabs are disabled and only ハンド選択 is reachable. */
+    var TABS = [["list","ハンド選択"],["flop","フロップ"],["turn","ターン"],["river","リバー"]];
+    var TAB_NAME = {list:"ハンド選択", flop:"フロップ", turn:"ターン", river:"リバー"};
+
+    /* hand-selection order: draws by outs (win-rate), made hands by strength */
+    var ORDER = ["combo-oe","combo-gut","flush","oesd","pairdraw","gutshot","backdoor",
+                 "nuts","twopair","overpair","toppair","midpair","air"];
+    var GROUP_OF = { "combo-oe":"draw", "combo-gut":"draw", flush:"draw", oesd:"draw", pairdraw:"draw",
+      gutshot:"draw", backdoor:"draw", nuts:"made", twopair:"made", overpair:"made",
+      toppair:"made", midpair:"made", air:"made" };
+    /* list metric: [outs label, bar width %, bar label, bar class] */
+    var METRIC = {
+      "combo-oe":  ["15アウツ", 54, "リバーまで54%", "green"],
+      "combo-gut": ["12アウツ", 45, "リバーまで45%", ""],
+      flush:   ["9アウツ", 35, "リバーまで35%", ""],
+      oesd:    ["8アウツ", 32, "リバーまで31.5%", ""],
+      pairdraw:["約9アウツ", 30, "勝率 30%", "mid"],
+      gutshot: ["4アウツ", 17, "リバーまで16.5%", "mid"],
+      backdoor:["直接アウツなし", 8, "完成まで4%＋4%", "light"],
+      nuts:    ["改善7アウツ〜", 100, "強さ ●●●●●", "green"],
+      twopair: ["改善4アウツ", 82, "強さ ●●●●○", ""],
+      overpair:["改善2アウツ", 74, "強さ ●●●●○", ""],
+      toppair: ["改善5アウツ", 62, "強さ ●●●○○", "mid"],
+      midpair: ["改善5アウツ", 38, "強さ ●●○○○", "mid"],
+      air:     ["改善6アウツ", 14, "強さ ●○○○○", "light"]
+    };
+    function handById(id){
+      if(id === "combo") id = "combo-oe"; /* legacy hash */
+      var found = null;
+      HANDS.forEach(function(h){ if(h.id===id) found = h; });
+      return found;
+    }
+    function navigate(id, tab){
+      if(!id) tab = "list"; /* streets need a selected hand */
+      var hash = id ? id+"/"+tab : "list";
+      if(location.hash === "#"+hash) route();
+      else location.hash = hash;
+    }
+
+    function renderTopbar(state){
+      var h = state.id ? handById(state.id) : null;
+      var html = '<div class="tabs" role="tablist" aria-label="ハンド選択とストリート">'
+        + TABS.map(function(t){
+            var disabled = !h && t[0] !== "list";
+            return '<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'
+              +(state.tab===t[0])+'"'+(disabled ? ' disabled aria-disabled="true"' : '')
+              +'>'+t[1]+'</button>';
+          }).join("")
+        + '</div>';
+      if(h){
+        html += '<div class="selected-bar"><span>選択中</span><span class="sel-name">'+h.name+'</span>'
+          + '<span class="sel-chip">'+h.chip+'</span></div>';
+      }
+      topbar.innerHTML = html;
+      topbar.querySelectorAll(".tab:not(:disabled)").forEach(function(b){
+        b.addEventListener("click", function(){ navigate(state.id, b.getAttribute("data-tab")); });
+      });
+    }
+
+    function renderList(state){
+      var html = '<h1 class="list-title">ハンド選択</h1>';
+      var groups = [
+        ["draw","ドロー（アウツ順）","上ほどアウツが多く、勝率が高い。バーはリバーまでの勝率目安"],
+        ["made","メイドハンド（強さ順）","上ほど強い。バーは強さの目安、アウツはさらに強くなる改善アウツ"]
+      ];
+      groups.forEach(function(g){
+        html += '<div class="group-label">'+g[1]+'<span class="g-sub">'+g[2]+'</span></div><div class="hand-list">';
+        ORDER.forEach(function(id){
+          if(GROUP_OF[id] !== g[0]) return;
+          var h = handById(id), m = METRIC[id], sel = (state.id === id);
+          html += '<button class="hand-item'+(sel?" selected":"")+'" data-id="'+h.id+'">'
+            +'<span class="hi-head"><span class="hi-name">'+h.name+'</span>'
+            +(sel ? '<span class="hi-chip sel">選択中</span>'
+                  : '<span class="hi-chip'+(h.hot?" hot":"")+'">'+h.chip+'</span>')
+            +'<span class="hi-arrow">›</span></span>'
+            +'<span class="hi-verdict" style="display:block">'+h.verdict+'</span>'
+            +'<span class="metric"><span class="m-outs">'+m[0]+'</span>'
+            +'<span class="bar-track"><span class="bar-fill '+m[3]+'" style="display:block;width:'+m[1]+'%"></span></span>'
+            +'<span class="m-label">'+m[2]+'</span></span>'
+            + exampleHTML(h,"small")
+            +'</button>';
+        });
+        html += '</div>';
+      });
+      view.innerHTML = html;
+      view.querySelectorAll(".hand-item").forEach(function(b){
+        b.addEventListener("click", function(){
+          /* picking a hand enables the street tabs and opens its flop */
+          navigate(b.getAttribute("data-id"), "flop");
+        });
+      });
+      window.scrollTo(0,0);
+    }
+
+    function strengthHTML(h){
+      var s = h.strength, html = "";
+      var nums = s.bars ? s.bars.map(function(b){ return [b[0], b[3]]; }) : s.big;
+      if(nums){
+        html += '<div class="big-nums">' + nums.map(function(n){
+          return '<div class="big-num"><div class="bn-label">'+n[0]+'</div>'
+            +'<div class="bn-value">'+n[1]+'</div></div>';
+        }).join("") + '</div>';
+      }
+      html += outsHTML(FLOP_OUTS[h.id]);
+      if(s.dots){
+        html += s.dots.map(function(d){
+          var dots = "";
+          for(var i=0;i<5;i++) dots += '<span class="'+(i<d[1]?"on":"off")+'">●</span>';
+          return '<div class="bar-line" style="flex-wrap:wrap;margin-top:10px"><span class="bar-label" style="width:150px;flex-basis:150px">'+d[0]+'</span>'
+            +'<span class="dots">'+dots+'</span><span class="small">'+d[2]+'</span></div>';
+        }).join("");
+      }
+      if(s.text) html += '<p style="margin-top:8px">'+s.text+'</p>';
+      return html;
+    }
+
+    function actRow(chip, title, body, freq){
+      return '<div class="act-row">'+chipHTML(chip)
+        +'<div class="grow"><div class="t">'+title+(freq?' <span class="freq">'+freq+'</span>':'')+'</div>'
+        +'<div class="d">'+body+'</div></div></div>';
+    }
+    function callCellsHTML(cells, evs){
+      var mark = {ok:"○",cond:"△",no:"×"};
+      return '<div class="call-visual">' + cells.map(function(c, i){
+        return '<div class="call-cell '+c[1]+'"><div class="sz">vs '+c[0]+'</div>'
+          +'<div class="mark">'+mark[c[1]]+'</div><div class="lbl">'+c[2]+'</div>'
+          +(evs ? '<div class="ev">('+fmtEV(evs[i])+')</div>' : '') + '</div>';
+      }).join("") + '</div>';
+    }
+    function callFromCode(code){
+      var sizes = ["33%","50%","75%","100%〜"];
+      var map = {o:["ok","コール"], c:["cond","条件付き"], x:["no","フォールド"]};
+      return sizes.map(function(sz,i){ return [sz, map[code[i]][0], map[code[i]][1]]; });
+    }
+    function judgeLineHTML(j, outs){
+      if(!j) return "";
+      var visual = "";
+      if(j[0] === "bar"){
+        visual = '<div class="judge-big"><span class="jb-value">'+j[2]+'</span>'
+          +'<span class="jb-label">'+j[3]+'</span></div>';
+      } else {
+        var dots = "";
+        for(var i=0;i<5;i++) dots += '<span class="'+(i<j[1]?"on":"off")+'">●</span>';
+        visual = '<div class="bar-line" style="flex-wrap:wrap"><span class="bar-label" style="width:150px;flex-basis:150px">'+j[3]+'</span>'
+          +'<span class="dots">'+dots+'</span></div>';
+      }
+      return visual + outsHTML(outs)
+        + (j[4] ? '<p class="small" style="margin-top:6px">'+j[4]+'</p>' : "");
+    }
+    /* River patterns name only the river card, so each one also gets the
+       turn card that led there (a blank, unless the pattern needs a setup
+       card, e.g. backdoor completion or a draw-completing board). Same
+       order as each hand's river array. RIVER_CARD fills in river cards
+       the pattern data leaves generic (null) or duplicates the hole. */
+    var RIVER_TURN = {
+      flush:      [["6","♣"],["6","♣"],["6","♣"],["6","♣"]],
+      oesd:       [["4","♣"],["4","♣"],["4","♣"],["4","♣"]],
+      gutshot:    [["6","♣"],["6","♣"],["6","♣"],["6","♣"]],
+      "combo-oe": [["5","♣"],["5","♣"],["5","♣"],["5","♣"]],
+      "combo-gut":[["5","♣"],["5","♣"],["5","♣"],["5","♣"]],
+      pairdraw:   [["3","♦"],["3","♦"],["3","♦"],["3","♦"]],
+      backdoor:   [["5","♠"],["4","♥"],["4","♥"],["4","♥"]],
+      toppair:    [["4","♥"],["4","♥"],["4","♥"],["9","♠"]],
+      overpair:   [["4","♥"],["4","♥"],["4","♥"],["4","♥"]],
+      twopair:    [["2","♣"],["2","♣"],["2","♣"],["2","♣"]],
+      nuts:       [["4","♣"],["4","♣"],["9","♥"],["9","♠"]],
+      midpair:    [["4","♥"],["4","♥"],["4","♥"],["4","♥"]],
+      air:        [["4","♣"],["4","♣"],["4","♣"]]
+    };
+    var RIVER_CARD = {
+      toppair: [["K","♥"], null, null, ["10","♠"]],
+      nuts:    [null, null, ["Q","♥"], ["Q","♠"]]
+    };
+
+    /* Compact spot for one pattern: hole 2 + flop 3 + the dropped card(s).
+       The card the pattern is about gets a thick frame (on the river, the
+       turn card gets a dashed frame). A generic pattern that the example
+       hole/flop cannot literally produce (e.g. an overcard we already
+       hold) shows "?" instead of a contradicting card. */
+    function boardStripHTML(h, tab, p, index){
+      var dropped;
+      if(tab === "turn"){
+        dropped = [p.cards ? p.cards[0] : null];
+      } else {
+        var override = RIVER_CARD[h.id] && RIVER_CARD[h.id][index];
+        dropped = [RIVER_TURN[h.id][index],
+                   override || (p.cards ? p.cards[0] : null)];
+      }
+      function droppedHTML(c, cls){
+        if(!c) return '<div class="pcard mini unknown '+cls+'"><span class="r">?</span></div>';
+        return cardHTML(c, "mini "+cls);
+      }
+      var board = h.board.map(function(c){ return cardHTML(c, "mini"); }).join("")
+        + dropped.map(function(c, i){
+            return droppedHTML(c, i === dropped.length - 1 ? "dropped" : "dropped-prev");
+          }).join("");
+      var label = tab === "turn" ? "ボード（太枠＝ターン）"
+                                 : "ボード（破線＝ターン／太枠＝リバー）";
+      return '<div class="board-strip">'
+        + '<div><div class="bs-label">手札</div>' + cardsHTML(h.hole, "mini") + '</div>'
+        + '<div><div class="bs-label">' + label + '</div>'
+        + '<div class="pcards">' + board + '</div></div></div>';
+    }
+
+    /* ---------- EV values (bb) ----------
+       Each ranked option shows its EV in parentheses, e.g. EV 1位 (10.1).
+       Values are estimates for the example spot on a typical SRP line
+       (pot before the decision ≈ flop 6.5bb / turn 13bb / river 26bb):
+       equity from the hand / judge dots / completion %, check EV ≈
+       equity × pot, value bets add what worse hands pay, semi-bluffs add
+       fold equity, and a pure bluff is measured against checking air.
+       2nd/3rd options are priced off the same spot, so the order always
+       matches the ranking; give-up spots price the bluff alternatives
+       below zero. Call cells show the EV of calling that size
+       (folding is 0.0), including implied odds for draws before the
+       river, kept consistent with the ○/△/× verdict. */
+    var EV_POT = { flop:6.5, turn:13, river:26 };
+    var FLOP_EQ = { flush:.40, oesd:.36, gutshot:.24, "combo-oe":.56,
+      "combo-gut":.49, pairdraw:.43, backdoor:.32, toppair:.66,
+      overpair:.73, twopair:.83, nuts:.93, midpair:.46, air:.20 };
+    var FLOP_COMPLETE = { flush:.35, oesd:.315, gutshot:.165,
+      "combo-oe":.54, "combo-gut":.45, pairdraw:.35, backdoor:.08 };
+    function fmtEV(v){
+      var r = Math.round(v * 10) / 10;
+      if(r === 0) r = 0; /* avoid -0.0 */
+      return r.toFixed(1);
+    }
+    function spotEquity(h, ctx){
+      var eq;
+      if(ctx.street === "flop" || !ctx.judge){
+        eq = FLOP_EQ[h.id];
+      } else if(ctx.judge[0] === "dots"){
+        eq = [.03, .34, .54, .76, .93][ctx.judge[1] - 1];
+        /* a weak pair (dots 1) still beats bluffs at showdown, unlike a
+           missed draw with the same dots */
+        if(/ペア/.test(ctx.judge[3] || "")) eq = Math.max(eq, .20);
+      } else {
+        /* bar = completion/improvement %; add pair outs and the showdown
+           value a made hand already has */
+        var bonus = { flush:.07, oesd:.05, gutshot:.06, "combo-oe":.03,
+          "combo-gut":.03, pairdraw:.16, backdoor:.10, air:.08 }[h.id] || 0;
+        var floor = { pairdraw:.38, toppair:.62, overpair:.70,
+          twopair:.81, nuts:.91, midpair:.43 }[h.id] || 0;
+        eq = Math.max(ctx.judge[1] / 100 + bonus, floor);
+      }
+      /* an overcard is only danger for a made hand; for a draw it helps */
+      var drawHand = ["flush","oesd","gutshot","combo-oe","combo-gut","backdoor"]
+        .indexOf(h.id) >= 0;
+      if(ctx.danger && !(drawHand && /オーバーカード/.test(ctx.title || "")))
+        eq *= .84;
+      return Math.min(eq, .95);
+    }
+    function evJitter(h, ctx){
+      var s = h.id + "|" + ctx.street + "|" + (ctx.title || ""), n = 0;
+      for(var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) % 997;
+      return ((n % 7) - 3) * .06 * EV_POT[ctx.street] / 13;
+    }
+    /* [EV1, EV2, EV3] in bb for a bet-plan kind at this spot */
+    function betEVs(kind, h, ctx){
+      var pot = EV_POT[ctx.street], eq = spotEquity(h, ctx);
+      var check = pot * eq, j = evJitter(h, ctx), ev;
+      if(kind === "strong")        ev = [pot * eq * 1.34 + j, 0, check];
+      else if(kind === "thin")     ev = [pot * (eq * 1.10 + .02) + j, check, 0];
+      else if(kind === "semi")     ev = [check + pot * .16 + j, check, check - pot * .04];
+      else if(kind === "range")    ev = [check + pot * .10 + j, check, check - pot * .03];
+      else if(kind === "bluff")    ev = [check * .7 + pot * .10 + j, check * .7, check * .7 - pot * .07];
+      else if(kind === "checkDraw")     ev = [check + j, 0, 0];
+      else if(kind === "checkShowdown") ev = [check + j, 0, 0];
+      else if(kind === "checkWeak")     ev = [check * .94 + j, 0, 0];
+      else /* giveup */            ev = [Math.min(check * .5, .5), -pot * .085, -pot * .15];
+      if(kind === "strong") ev[1] = ev[0] - pot * .045;          /* smaller size */
+      if(kind === "thin")   ev[2] = ev[0] - pot * .11;           /* sizing up */
+      if(kind === "checkDraw"){
+        ev[1] = ev[0] - pot * (ctx.danger ? .05 : .045);         /* semi-bluff / small bet */
+        ev[2] = ev[0] - pot * (ctx.danger ? .16 : .10);          /* 33% / big bet */
+      }
+      if(kind === "checkShowdown" || kind === "checkWeak"){
+        ev[1] = ev[0] - pot * .04;                               /* block bet */
+        ev[2] = ev[0] - pot * (ctx.danger ? .16 : .13);          /* 50%+ bet */
+      }
+      /* rounding must never blur the ranking */
+      if(ev[1] > ev[0] - .2) ev[1] = ev[0] - .2;
+      if(ev[2] > ev[1] - .2) ev[2] = ev[1] - .2;
+      return ev;
+    }
+    /* EV of calling vs 33/50/75/100% pot (fold = 0.0) */
+    function callEVs(h, ctx, cells){
+      var pot = EV_POT[ctx.street], eq = spotEquity(h, ctx);
+      var sizes = [.33, .50, .75, 1.0];
+      var complete = ctx.street === "flop" ? (FLOP_COMPLETE[h.id] || 0)
+        : (ctx.judge && ctx.judge[0] === "bar" ? ctx.judge[1] / 100 : 0);
+      var drawHand = ["flush","oesd","gutshot","combo-oe","combo-gut","backdoor"]
+        .indexOf(h.id) >= 0;
+      var danger = ctx.danger
+        && !(drawHand && /オーバーカード/.test(ctx.title || ""));
+      var implied = ctx.street === "river" ? 0
+        : Math.min(complete * pot * (ctx.street === "flop" ? .9 : 1.3),
+                   pot * (ctx.street === "flop" ? .16 : .26))
+          * (danger ? .35 : 1);
+      /* equity is realised less often before the river, especially with
+         a weak hand out of position; a strong draw realises it through
+         implied odds instead */
+      var realise = ctx.street === "flop" ? .70 + eq * .28
+                  : ctx.street === "turn" ? .82 + eq * .16 : 1;
+      if(complete >= .15 && ctx.street !== "river")
+        realise = Math.max(realise, ctx.street === "flop" ? .85 : .95);
+      var scale = pot / 13;
+      return cells.map(function(c, i){
+        var bet = pot * sizes[i];
+        /* a bigger bet means a stronger, more polarised range */
+        var eqBet = (eq * (.90 - sizes[i] * .16) - sizes[i] * .015) * realise;
+        var ev = eqBet * (pot + 2 * bet) - bet + implied;
+        /* keep the number honest against the ○/△/× verdict: a conditional
+           call is borderline, a fold verdict prices the call below zero */
+        if(c[1] === "ok" && ev < .35 * scale) ev = .35 * scale + eq * .5 * scale;
+        if(c[1] === "cond")
+          ev = Math.max(-(.65 + sizes[i] * .3) * scale,
+                        Math.min((1.25 - sizes[i] * .3) * scale, ev));
+        if(c[1] === "no" && ev > -.45 * scale)
+          ev = -.45 * scale - sizes[i] * .9 * scale;
+        return ev;
+      });
+    }
+
+    /* ---------- bet plan: size -> target, options in EV order ----------
+       Every "自分から打つ" block (flop + each turn/river pattern) shows:
+       ★EV1位 = the existing recommended action, with its バリューターゲット
+       (who we want to call) and/or ブラフターゲット (who we want to fold)
+       named for that size; then EV2位 / EV3位 alternatives, smaller and
+       faded as their frequency drops, so the first move is never in doubt.
+       Kinds: strong/thin = value, semi = semi-bluff, bluff, range = small
+       range bet (thin value + cheap bluff), checkDraw / checkShowdown /
+       checkWeak / giveup = checking is EV1 because no target exists. */
+    var TARGETS = {
+      flush:     { v:"トップペア・オーバーペア・ツーペア・弱いフラッシュ",
+                   b:"ミドルペア・弱いトップペア・ミスドロー" },
+      oesd:      { v:"トップペア・ツーペア・弱いストレート",
+                   b:"ミドルペア・弱いトップペア・オーバーカード" },
+      gutshot:   { v:"トップペア・ツーペア（見えにくい完成なので払ってくれやすい）",
+                   b:"ミドルペア・弱いトップペア・オーバーカード" },
+      "combo-oe":{ v:"トップペア・オーバーペア・ツーペア",
+                   b:"ミドルペア・弱いトップペア・オーバーカード" },
+      "combo-gut":{ v:"トップペア・オーバーペア・ツーペア",
+                   b:"ミドルペア・弱いトップペア・オーバーカード" },
+      pairdraw:  { v:"トップペア・弱いペア・弱いドロー",
+                   b:"オーバーカード・弱いペア・弱いドロー" },
+      backdoor:  { v:"トップペア・弱いペア",
+                   b:"弱いペア・オーバーカード・バックドアドローのないエアー" },
+      toppair:   { v:"弱いキッカーのトップペア・ミドルペア・ドロー",
+                   b:"ドロー・オーバーカード（安く見せないための保護）" },
+      overpair:  { v:"トップペア（弱いキッカー含む）・ドロー",
+                   b:"ドロー・オーバーカード（安く見せないための保護）" },
+      twopair:   { v:"トップペア・オーバーペア・ドロー",
+                   b:"ドロー（安く見せないための保護）" },
+      nuts:      { v:"トップペア・オーバーペア・ツーペア・ドロー",
+                   b:"ドロー（安く見せないための保護）" },
+      midpair:   { v:"弱いペア・ドロー（ただしコールしてくれる範囲は狭い）",
+                   b:"オーバーカード・弱いドロー" },
+      air:       { v:"弱いペア・ミスドロー",
+                   b:"ミドルペア・弱いトップペア・ミスドロー" }
+    };
+    function betPlan(kind, h, danger){
+      var t = TARGETS[h.id];
+      var plans = {
+        strong: { targets:[["value","バリューターゲット",
+            t.v+"にコールさせる。サイズが大きいほど相手は強い手に絞られる分、1回のコールで大きく取れる"]],
+          alts:["サイズを50%前後に落とす — 相手が怖がって降りそうなとき。コール範囲が弱いペアまで広がる",
+                "チェック — 相手が勝手に打ってくれる読みが強いときだけ（低頻度）"] },
+        thin: { targets:[["value","バリューターゲット",
+            t.v+"にコールさせる。小さいサイズだからこそ弱い手が残る"]],
+          alts:["チェックでショーダウン — コールしてくれる弱い手を言えないときはこちら",
+                "75%に上げる — 相手のコールが緩い／こちらが明確に強いときだけ（低頻度。残るのは自分より強い手中心になりやすい）"] },
+        semi: { targets:[["bluff","ブラフターゲット",
+            t.b+"を降ろしたい。大きいサイズ（75%前後）でないと降りてくれない"],
+            ["value","コールされた場合",
+            "完成すれば"+t.v+"から大きく取れる。今のドロー自体にも勝率が残るのがセミブラフの強み"]],
+          alts:["チェックで安く次のカードを見る — 相手が降りなさそう／ポットを膨らませたくないとき",
+                "33%の小さいベット — 安いが弱いペアやドローを残しやすく、降ろす力が足りない（低頻度）"] },
+        bluff: { targets:[["bluff","ブラフターゲット",
+            t.b+"を降ろしたい。75〜100%の大きいサイズでないと降りてくれない"],
+            ["none","コールされた場合",
+            "コールしてくるのは強いペア以上＝負けている。薄く打ってコールをもらう狙いはない"]],
+          alts:["チェックして諦める — ブロッカーや「相手が降りる」読みが弱いときはこちらが1位",
+                "33〜50%の小さいブラフ — コールされやすく降ろす力が足りない（低頻度）"] },
+        range: { targets:[["value","バリューターゲット",
+            t.v+"に薄くコールさせる。33%の小さいサイズで広く取る"],
+            ["bluff","ブラフターゲット",
+            t.b+"を安く降ろす。大きく打つ理由はない"]],
+          alts:["チェック — ウェット／ローボードで相手のレンジが強いときはこちらが1位",
+                "75%に上げる — 降ろす力は増えるが、コールするのは強い手中心になる（低頻度）"] },
+        checkDraw: { targets:[["none","チェックの狙い",
+            "安く次のカードを見て、完成したら"+t.v+"から取る。打つ場合のブラフターゲットは"+t.b]],
+          alts:["75%でセミブラフ — 相手がキャップされている／降りやすいとき"
+              +(h.id === "gutshot" ? "（ガット単体はブロッカーがあるときだけ）" : "")
+              +"。ブラフターゲットは"+t.b,
+                "33%の小さいベット — 降ろす力が弱く、相手のドローにも安く見せる（低頻度）"] },
+        checkShowdown: { targets:[["none","打たない理由",
+            "打つとコールするのは自分より強いトップペア以上、降りるのは負けているブラフ・弱いペア。バリューターゲットもブラフターゲットも成立しない"]],
+          alts:["ブロックベット25〜33% — OOPで大きなベットを受けたくないときだけ。狙いは弱いペアの薄いコールと、相手の大きなブラフの抑止",
+                "50%以上を打つ — コールするのは強い手中心になる（低頻度・基本なし）"] },
+        checkWeak: { targets:[["none","打たない理由",
+            "逆転された可能性が高く、打つとコールするのは自分より強い手中心。降りるのは負けている手で、ターゲットが成立しない"]],
+          alts:["ブロックベット25〜33% — OOPで大きなベットを受けたくないときだけ（低頻度）",
+                "50%以上を打つ — 強い手だけが残る（基本なし）"] },
+        giveup: { targets:[["none","打たない理由",
+            "コールするのは強いペア以上で、降ろしたい"+t.b+"を降ろす根拠（ブロッカー等）が足りない"]],
+          alts:["75〜100%でブラフ — ブロッカーがある等、条件が揃ったときだけ（このパターンでは低頻度）",
+                "小さいベット — コールされやすく根拠も弱い（基本なし）"] }
+      };
+      var plan = plans[kind] || plans.checkShowdown;
+      if(danger && (kind === "checkDraw" || kind === "checkWeak")){
+        plan = { targets: plan.targets,
+          alts:["33%以下の小さいベット — 相手が弱そうなときだけ（低頻度）",
+                "75%以上を打つ — 強い手だけが残り、逆転の危険も大きい（基本なし）"] };
+      }
+      return plan;
+    }
+    function betPlanHTML(main, freq, kind, h, danger, ctx){
+      var plan = betPlan(kind, h, danger);
+      ctx = ctx || { street:"flop", judge:null, title:h.name };
+      ctx.danger = danger;
+      var evs = betEVs(kind, h, ctx);
+      return '<div class="bet-plan">'
+        + '<div class="ev1"><div class="ev-head"><span class="ev-rank">★ EV 1位 '
+        + '<span class="ev-val">('+fmtEV(evs[0])+')</span></span>'
+        + (freq ? '<span class="freq">'+freq+'</span>' : '') + '</div>'
+        + '<div class="ev-main">'+main+'</div>'
+        + '<div class="targets">' + plan.targets.map(function(tg){
+            return '<div class="target-row"><span class="t-label '+tg[0]+'">'+tg[1]+'</span>'
+              + '<span>'+tg[2]+'</span></div>';
+          }).join("") + '</div></div>'
+        + plan.alts.map(function(a, i){
+            return '<div class="ev-sub'+(i ? ' low' : '')+'"><span class="r">EV '+(i+2)+'位 '
+              + '<span class="ev-val">('+fmtEV(evs[i+1])+')</span></span>'
+              + '<span>'+a+'</span></div>';
+          }).join("")
+        + '</div>';
+    }
+    /* flop kind per hand; pattern kind is derived from its chip + judge */
+    var FLOP_BET_KIND = {
+      flush:"semi", oesd:"semi", gutshot:"checkDraw", "combo-oe":"semi",
+      "combo-gut":"semi", pairdraw:"semi", backdoor:"range", toppair:"thin",
+      overpair:"strong", twopair:"strong", nuts:"strong",
+      midpair:"checkShowdown", air:"range"
+    };
+    function patternBetKind(h, p){
+      var chip = p.chip[0], isBar = p.judge[0] === "bar";
+      var dots = isBar ? null : p.judge[1];
+      /* a bar on a made hand is improvement outs, not a draw: betting it is
+         value, checking it is showdown/weak, never a semi-bluff */
+      var made = ["toppair","overpair","twopair","nuts","midpair"].indexOf(h.id) >= 0;
+      var drawHand = ["flush","oesd","gutshot","combo-oe","combo-gut","pairdraw"].indexOf(h.id) >= 0;
+      if(chip === "raise") return "bluff";
+      if(chip === "fold") return "giveup";
+      if(chip === "check"){
+        if(/薄いバリュー/.test(p.bet)) return "thin";
+        if(isBar && drawHand) return "checkDraw";
+        if(patternDanger(p)) return (made || dots >= 2 || h.id === "pairdraw") ? "checkWeak" : "giveup";
+        if(dots >= 2 || made || /ペア/.test(p.title)) return "checkShowdown";
+        return "giveup";
+      }
+      /* chip === "bet" */
+      if(isBar && !made) return h.id === "air" ? "bluff" : "semi";
+      if(dots >= 4) return "strong";
+      if(h.id === "toppair") return "thin";
+      if(made && dots === null) return "strong"; /* bar = improvement outs */
+      return "thin";
+    }
+    function patternDanger(p){
+      return /ペアる|ペアった|危険|ドロー完成|完成したボード|相手側|明らかに負け|オーバーカード/.test(p.title);
+    }
+
+    /* one dropped-card pattern = one card with the same 4 elements as the flop:
+       ①勝率・アウツ ②コール上限○△× ③レイズ／フォールド ④自分から打つサイズ */
+    function patternCard(p, h, tab, index){
+      var outs = (tab === "turn" && TURN_OUTS[h.id]) ? TURN_OUTS[h.id][index] : null;
+      var ctx = { street:tab, judge:p.judge, title:p.title, danger:patternDanger(p) };
+      var cells = callFromCode(p.call);
+      return '<div class="pattern-card"><div class="p-head">'
+        +'<div class="grow"><div class="t">'+p.title+' '+chipHTML(p.chip)+'</div>'
+        +'<div class="d">'+p.d+'</div></div></div>'
+        + boardStripHTML(h, tab, p, index)
+        +'<div class="p-sec"><div class="viz-label">① 勝率・アウツ判定</div>'+judgeLineHTML(p.judge, outs)+'</div>'
+        +'<div class="p-sec"><div class="viz-label">② 相手のベット — いくらまでコールできる？</div>'
+        + callCellsHTML(cells, callEVs(h, ctx, cells))
+        +'<p class="small">必要勝率の目安：vs 33%→20% ／ 50%→25% ／ 75%→30% ／ 100%→33%。'
+        + '括弧内はコールのEV（bb）、フォールドは (0.0)</p></div>'
+        +'<div class="p-sec"><div class="viz-label">③ レイズ／フォールド</div><p>'+p.rf+'</p></div>'
+        +'<div class="p-sec"><div class="viz-label">④ 自分から打つ場合のサイズ（EV順・括弧内はEV bb）</div>'
+        + betPlanHTML(p.bet, null, patternBetKind(h, p), h, patternDanger(p), ctx) + '</div>'
+        +'</div>';
+    }
+
+    function renderStreet(h, tab){
+      var mark = {ok:"○",cond:"△",no:"×"};
+      /* no hole/flop illustration at the top: turn/river patterns each carry
+         their own board strip, and the flop leads with the outs cards */
+      var html = '<div class="detail-head"><h1>'+h.name+'</h1><p class="verdict">結論：'+h.verdict+'</p></div>';
+
+      if(tab === "flop"){
+        html += '<div class="panel" style="margin-top:14px"><div class="viz-label">勝率・アウツ判定</div>'
+          + strengthHTML(h) + '</div>'
+          +'<div class="panel" style="margin-top:10px">'
+          + actRow(["bet","自分から打つ"],"サイズとターゲット（EV順・括弧内はEV bb）",
+              betPlanHTML(h.flop.bet
+                + (h.flop.betNote ? '<span class="small">'+h.flop.betNote+'</span>' : ''),
+                h.flop.betFreq, FLOP_BET_KIND[h.id], h, false,
+                { street:"flop", judge:null, title:h.name }))
+          + '<div class="viz-label">相手のベット — いくらまでコールできる？</div>'
+          + callCellsHTML(h.flop.call,
+              callEVs(h, { street:"flop", judge:null, title:h.name }, h.flop.call))
+          + '<p class="small">必要勝率の目安：vs 33%→20% ／ 50%→25% ／ 75%→30% ／ 100%→33%。'
+          + '自分の勝率がこれ以上ならコールが得。括弧内はコールのEV（bb）、フォールドは (0.0)</p>'
+          + actRow(["raise","レイズ"],"レイズする条件・倍率", h.flop.raise, h.flop.raiseFreq)
+          + actRow(["fold","フォールド"],"降りる条件", h.flop.fold)
+          +'</div>';
+      } else {
+        html += h[tab].map(function(p, i){ return patternCard(p, h, tab, i); }).join("");
+      }
+
+      /* hand switching lives in the ハンド選択 tab, not in a bottom button */
+      var nav = { flop:[["turn","ターンへ →",true]],
+                  turn:[["flop","← フロップ",false],["river","リバーへ →",true]],
+                  river:[["turn","← ターン",false]] }[tab];
+      html += '<div class="street-nav">'
+        + nav.map(function(n){
+            return '<button'+(n[2] ? ' class="primary"' : '')+' data-nav="'+n[0]+'">'+n[1]+'</button>';
+          }).join("")
+        + '</div>';
+
+      view.innerHTML = html;
+      view.querySelectorAll("[data-nav]").forEach(function(b){
+        b.addEventListener("click", function(){ navigate(h.id, b.getAttribute("data-nav")); });
+      });
+      window.scrollTo(0,0);
+    }
+
+    /* hash: #list (no hand yet) / #<id>/list|flop|turn|river.
+       Without a hand the street tabs are disabled, so any other hash
+       (legacy #flop, #hands, ...) lands on ハンド選択. #<id> opens the flop. */
+    function parseHash(){
+      var parts = location.hash.replace("#","").split("/");
+      if(handById(parts[0])){
+        return { id: parts[0], tab: TAB_NAME[parts[1]] ? parts[1] : "flop" };
+      }
+      return { id: null, tab: "list" };
+    }
+    function route(){
+      var state = parseHash();
+      renderTopbar(state);
+      if(state.id && state.tab !== "list") renderStreet(handById(state.id), state.tab);
+      else renderList(state);
+    }
+    window.addEventListener("hashchange", route);
+    route();
+    </script>
+  </body>
+</html>
