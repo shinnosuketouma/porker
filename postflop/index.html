@@ -43,17 +43,17 @@
 
       /* top bar: street tabs + selected hand */
       .topbar{position:sticky;top:0;z-index:20;margin:0 -14px;padding:10px 14px 8px;
-        background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);
+        background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);
         border-bottom:1px solid var(--border)}
       .topbar-inner{max-width:720px;margin:0 auto}
-      .tabs{display:flex;gap:3px;background:var(--muted);border:1px solid var(--border);
-        border-radius:11px;padding:3px}
+      .tabs{display:flex;gap:2px;background:var(--muted);
+        border-radius:10px;padding:3px}
       .tab{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted-fg);
-        font:inherit;font-size:13.5px;font-weight:800;border-radius:8px;padding:8px 2px;
-        cursor:pointer;min-height:40px;white-space:nowrap}
-      .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-fg);box-shadow:var(--shadow)}
+        font:inherit;font-size:12.5px;font-weight:600;border-radius:7px;padding:6px 2px;
+        cursor:pointer;min-height:40px;white-space:nowrap;
+        transition:background .12s,color .12s}
+      .tab[aria-selected="true"]{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
       .tab:disabled{opacity:.35;cursor:not-allowed}
-      @media(max-width:400px){.tab{font-size:12.5px;letter-spacing:-.02em}}
       .selected-bar{display:flex;align-items:center;gap:8px;min-height:32px;padding:5px 2px 0;
         font-size:12.5px;color:var(--muted-fg)}
       .selected-bar .sel-name{font-size:13.5px;font-weight:800;color:var(--fg);

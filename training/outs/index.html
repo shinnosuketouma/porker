@@ -1,0 +1,1246 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>アウツ計算トレーニング</title>
+    <meta name="description" content="手札とボードからアウツ数を導き出し、完成率とコール上限を瞬時に思い浮かべるためのトレーニング。4択モードと暗記モード。" />
+    <meta property="og:title" content="アウツ計算トレーニング" />
+    <meta property="og:description" content="手札とボードからアウツ数を数え、完成率とコール上限を覚えるトレーニング" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ポーカープロへの道" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="アウツ計算トレーニング" />
+    <meta name="twitter:description" content="手札とボードからアウツ数を数え、完成率とコール上限を覚えるトレーニング" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      :root{
+        --bg:#fff;--fg:#09090b;--muted-fg:#71717a;--card:#fff;--border:#e4e4e7;
+        --muted:#f4f4f5;--muted-2:#fafafa;--accent:#09090b;--accent-fg:#fafafa;
+        --raise:#e5484d;--shadow:0 1px 2px rgba(0,0,0,.05);
+        --ok:#15803d;--ok-bg:#f0fdf4;--ok-border:#bbf7d0;
+        --no:#dc2626;--no-bg:#fef2f2;--no-border:#fecaca;
+        --cond:#b45309;--cond-bg:#fffbeb;--cond-border:#fde68a;
+        --heat-0-bg:#fafafa;--heat-0-fg:#a1a1aa;
+        --heat-1-bg:#f4f4f5;--heat-1-fg:#52525b;
+        --heat-2-bg:#e4e4e7;--heat-2-fg:#27272a;
+        --heat-3-bg:#a1a1aa;--heat-3-fg:#09090b;
+        --heat-4-bg:#3f3f46;--heat-4-fg:#fafafa;
+        --heat-5-bg:#09090b;--heat-5-fg:#fafafa;
+      }
+      @media (prefers-color-scheme:dark){
+        :root{--bg:#09090b;--fg:#fafafa;--muted-fg:#a1a1aa;--card:#101012;--border:#27272a;
+        --muted:#18181b;--muted-2:#131315;--accent:#fafafa;--accent-fg:#09090b;--shadow:0 1px 2px rgba(0,0,0,.4);
+        --ok:#4ade80;--ok-bg:#052e16;--ok-border:#14532d;
+        --no:#f87171;--no-bg:#450a0a;--no-border:#7f1d1d;
+        --cond:#fbbf24;--cond-bg:#451a03;--cond-border:#78350f;
+        --heat-0-bg:#131315;--heat-0-fg:#71717a;
+        --heat-1-bg:#18181b;--heat-1-fg:#a1a1aa;
+        --heat-2-bg:#27272a;--heat-2-fg:#e4e4e7;
+        --heat-3-bg:#52525b;--heat-3-fg:#fafafa;
+        --heat-4-bg:#a1a1aa;--heat-4-fg:#09090b;
+        --heat-5-bg:#fafafa;--heat-5-fg:#09090b}
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%;overflow-anchor:none}
+      body{margin:0;background:var(--bg);color:var(--fg);
+        font-family:"Inter","Noto Sans JP",-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;
+        font-size:15px;line-height:1.55}
+      main{max-width:640px;margin:0 auto;padding:0 14px 30px}
+      button{font:inherit;color:inherit;cursor:pointer}
+      [hidden]{display:none !important}
+
+      /* tabs: preflop design */
+      .tabbar{position:sticky;top:0;z-index:20;margin:0 -14px;padding:10px 14px 8px;
+        background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);
+        border-bottom:1px solid var(--border)}
+      .tabs{display:flex;gap:2px;background:var(--muted);border-radius:10px;padding:3px}
+      .tab{flex:1 1 0;min-width:0;min-height:40px;border:0;border-radius:7px;
+        background:transparent;color:var(--muted-fg);font-size:13px;font-weight:600;
+        padding:6px 2px;white-space:nowrap;transition:background .12s,color .12s}
+      .tab[aria-selected="true"]{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+      .tab:focus-visible,.choice:focus-visible,.primary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+
+      .qcard{background:var(--card);border:1px solid var(--border);border-radius:14px;
+        box-shadow:var(--shadow);padding:16px;margin-top:14px}
+      .qmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+      .end-btn{display:inline-flex;align-items:center;gap:4px;min-height:32px;
+        border:1px solid var(--border);border-radius:999px;padding:3px 12px 3px 9px;
+        background:transparent;color:var(--muted-fg);font-size:12.5px;font-weight:700}
+      .end-btn:hover{color:var(--fg);border-color:#a1a1aa}
+      .end-btn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+      .end-btn svg{flex:0 0 auto}
+      .qnum{font-size:12px;font-weight:600;color:var(--muted-fg);font-variant-numeric:tabular-nums}
+      .felt{display:flex;flex-wrap:wrap;gap:10px 26px;background:var(--muted-2);
+        border:1px solid var(--border);border-radius:12px;padding:13px 14px 14px}
+      .gl{font-size:10.5px;font-weight:700;color:var(--muted-fg);margin-bottom:5px}
+      .pcards{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+      .pcard{width:clamp(44px,13vw,58px);aspect-ratio:.72;background:#fff;border:1.5px solid #d4d4d8;
+        border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.08);color:#18181b;flex:0 0 auto}
+      .pcard .r{font-size:clamp(19px,5.6vw,25px);font-weight:800;letter-spacing:-.02em}
+      .pcard .s{font-size:clamp(14px,4vw,18px);margin-top:2px}
+      .pcard.red{color:#dc2626;border-color:#fca5a5;background:#fffafa}
+      .pcard.mini{width:29px;height:40px;aspect-ratio:auto;border-radius:5px}
+      .pcard.mini .r{font-size:11.5px}
+      .pcard.mini .s{font-size:10.5px;margin-top:1px}
+      .prompt{font-size:20px;font-weight:800;margin:16px 0 12px;line-height:1.35}
+      .prompt-sub{font-size:13px;font-weight:500;color:var(--muted-fg);margin:-6px 0 12px}
+
+      .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .choice{min-height:66px;border:1px solid var(--border);border-radius:12px;background:var(--card);
+        box-shadow:var(--shadow);font-size:30px;font-weight:800;line-height:1.1;
+        font-variant-numeric:tabular-nums;transition:border-color .12s,background .12s}
+      .choice .unit{font-size:13px;font-weight:800;color:var(--muted-fg);margin-left:2px}
+      .choice:hover:not(:disabled){border-color:#a1a1aa}
+      .choice:disabled{cursor:default;opacity:1}
+      .choice.correct{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+      .choice.correct .unit{color:var(--ok)}
+      .choice.wrong{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+      .choice.wrong .unit{color:var(--no)}
+      .choice.dim{opacity:.45}
+      .primary{display:block;width:100%;min-height:54px;border:0;border-radius:10px;
+        background:var(--accent);color:var(--accent-fg);font-size:16px;font-weight:800;margin-top:12px}
+      .primary:hover{opacity:.88}
+
+      .answer{margin-top:14px;border-top:1px solid var(--border);padding-top:14px;
+        scroll-margin-top:70px;scroll-margin-bottom:96px;
+        animation:reveal .22s ease-out}
+      @keyframes reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion:reduce){.answer{animation:none}}
+      .verdict{font-size:16px;font-weight:800;margin-bottom:10px}
+      .verdict.ok{color:var(--ok)}
+      .verdict.no{color:var(--no)}
+      .answer-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+      .answer-name{font-size:19px;font-weight:800;line-height:1.35}
+      .answer-label{font-size:12.5px;font-weight:700;color:var(--muted-fg);margin-top:2px}
+      .outs-count{display:flex;align-items:baseline;gap:3px;line-height:1}
+      .outs-count .num{font-size:52px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+      .outs-count .unit{font-size:15px;font-weight:800}
+      .out-cards{margin-top:11px;border:1px dashed var(--border);border-radius:12px;
+        background:var(--muted-2);padding:11px 12px 12px}
+      .out-cards .pcards{gap:4px}
+      .memory{font-size:15px;font-weight:800;line-height:1.6;margin:13px 2px 0;
+        font-variant-numeric:tabular-nums}
+      .answer-note{font-size:12.5px;color:var(--muted-fg);margin:5px 2px 0}
+
+      .compare{margin-top:12px;background:var(--card);border:1px solid var(--border);
+        border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+      .range-table{width:100%;border-collapse:collapse;table-layout:fixed}
+      .range-table th,.range-table td{border:1px solid var(--border);text-align:center;
+        vertical-align:middle;padding:10px 4px}
+      .range-table thead th{background:var(--muted);font-size:15px;font-weight:800;line-height:1.3}
+      .range-table thead th:first-child{width:27%}
+      .range-table thead th.current{background:var(--accent);color:var(--accent-fg)}
+      .range-table tbody th{background:var(--muted-2);text-align:left;padding:10px 8px;
+        font-size:13.5px;font-weight:800;line-height:1.4;overflow-wrap:break-word}
+      .range-table tbody th .rt-sub{display:block;font-size:10.5px;font-weight:700;
+        color:var(--muted-fg);margin-top:2px}
+      .range-table td.current{box-shadow:inset 0 0 0 2px var(--fg)}
+      .rt-num{font-size:clamp(27px,8vw,40px);white-space:nowrap;font-weight:800;line-height:1.12;
+        letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+      .rt-unit{font-size:.52em;font-weight:800;margin-left:1px}
+      .rt-cap{font-size:10px;font-weight:700;line-height:1.4;margin-top:3px;opacity:.72}
+      .rt-empty{font-size:22px;font-weight:800;line-height:1.12}
+      .heat-0{background:var(--heat-0-bg);color:var(--heat-0-fg)}
+      .heat-1{background:var(--heat-1-bg);color:var(--heat-1-fg)}
+      .heat-2{background:var(--heat-2-bg);color:var(--heat-2-fg)}
+      .heat-3{background:var(--heat-3-bg);color:var(--heat-3-fg)}
+      .heat-4{background:var(--heat-4-bg);color:var(--heat-4-fg)}
+      .heat-5{background:var(--heat-5-bg);color:var(--heat-5-fg)}
+
+      /* 早見表タブ：サブタブ（アンダーバー形式）＋一覧表＋逆引き */
+      .subtabs-wrap{margin-top:6px}
+      .subtabs{display:flex;gap:0;background:transparent;border-radius:0;padding:0;
+        border-bottom:1px solid var(--border)}
+      .subtabs .tab{flex:1 1 0;min-height:44px;border-radius:0;background:transparent;
+        color:var(--muted-fg);font-size:14px;font-weight:600;padding:9px 2px 10px;
+        border-bottom:2px solid transparent;margin-bottom:-1px;box-shadow:none}
+      .subtabs .tab:hover{color:var(--fg)}
+      .subtabs .tab[aria-selected="true"]{background:transparent;color:var(--fg);
+        box-shadow:none;border-bottom-color:var(--fg)}
+      #table-view .compare{margin-top:12px}
+      .section-title{font-size:20px;margin:22px 2px 2px}
+      .section-sub{font-size:12.5px;color:var(--muted-fg);margin:0 2px}
+      .stat-note{font-size:11.5px;color:var(--muted-fg);padding:10px 14px 12px;line-height:1.55}
+      .outs-table thead th{font-size:13.5px;padding:8px 2px}
+      .outs-table thead th:first-child{width:auto}
+      .outs-table thead .sub-row th{font-size:12.5px;background:var(--muted-2)}
+      .outs-table td{padding:8px 2px}
+      .outs-table th.ot-outs{text-align:center;padding:8px 2px;background:var(--muted-2);
+        font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .ot-unit{font-size:10px;font-weight:800;color:var(--muted-fg);margin-left:1px}
+      .outs-table td.ot-ex{text-align:left;font-size:11.5px;font-weight:700;line-height:1.4;
+        padding:8px 6px;background:var(--muted-2)}
+      .ot-num{font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.02em;
+        font-variant-numeric:tabular-nums;white-space:nowrap}
+      .ot-num .u{font-size:14px;font-weight:800;margin-left:1px}
+      @media(min-width:620px){
+        .outs-table thead th{font-size:16px}
+        .outs-table thead .sub-row th{font-size:14px}
+        .outs-table th.ot-outs{font-size:36px}
+        .outs-table td.ot-ex{font-size:13.5px;padding:10px 12px}
+        .ot-num{font-size:38px}
+        .ot-num .u{font-size:18px}
+      }
+      @media(max-width:380px){
+        .outs-table thead th{font-size:12px}
+        .outs-table thead .sub-row th{font-size:11px}
+        .outs-table th.ot-outs{font-size:22px}
+        .outs-table td.ot-ex{font-size:10.5px;padding:7px 4px}
+        .ot-num{font-size:22px}
+        .ot-num .u{font-size:12px}
+      }
+      /* アウツ早見表：完成率＋コール上限を1表に（6列） */
+      .combined-table thead th{font-size:12.5px;padding:8px 1px}
+      .combined-table thead .sub-row th{font-size:11px}
+      .combined-table td{padding:8px 1px}
+      .combined-table th.ot-outs{font-size:24px;padding:8px 1px}
+      .combined-table td.ot-ex{font-size:11px;padding:8px 5px}
+      .combined-table .ot-num{font-size:19px;letter-spacing:-.03em}
+      .combined-table .ot-num .u{font-size:11px}
+      @media(min-width:620px){
+        .combined-table thead th{font-size:15px}
+        .combined-table thead .sub-row th{font-size:13px}
+        .combined-table th.ot-outs{font-size:32px}
+        .combined-table td.ot-ex{font-size:13px;padding:10px 10px}
+        .combined-table .ot-num{font-size:30px}
+        .combined-table .ot-num .u{font-size:16px}
+      }
+      @media(max-width:380px){
+        .combined-table thead th{font-size:11px}
+        .combined-table thead .sub-row th{font-size:10px}
+        .combined-table th.ot-outs{font-size:20px}
+        .combined-table td.ot-ex{font-size:10px;padding:7px 4px}
+        .combined-table .ot-num{font-size:17px}
+        .combined-table .ot-num .u{font-size:10px}
+      }
+      .rev-card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+        box-shadow:var(--shadow);padding:14px;margin-top:12px}
+      .rev-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+      .rev-bet{display:flex;align-items:baseline;gap:3px}
+      .rev-bet .num{font-size:36px;font-weight:800;line-height:1;letter-spacing:-.02em;
+        font-variant-numeric:tabular-nums}
+      .rev-bet .unit{font-size:13px;font-weight:800}
+      .rev-need{font-size:13px;color:var(--muted-fg)}
+      .rev-need b{color:var(--fg);font-size:17px;font-variant-numeric:tabular-nums}
+      .rev-cells{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:11px}
+      .rev-cell{border:1px solid var(--border);border-radius:11px;padding:8px 4px 7px;text-align:center}
+      .rev-cell .mark{font-size:23px;line-height:1.15;font-weight:900}
+      .rev-cell .lbl{font-size:11.5px;font-weight:800;line-height:1.35}
+      .rev-cell .sub{font-size:10.5px;color:var(--muted-fg);line-height:1.35;margin-top:1px}
+      .rev-cell.ok{border-color:var(--ok-border);background:var(--ok-bg)}
+      .rev-cell.ok .mark,.rev-cell.ok .lbl{color:var(--ok)}
+      .rev-cell.cond{border-color:var(--cond-border);background:var(--cond-bg)}
+      .rev-cell.cond .mark,.rev-cell.cond .lbl{color:var(--cond)}
+      .rev-cell.no{border-color:var(--no-border);background:var(--no-bg)}
+      .rev-cell.no .mark,.rev-cell.no .lbl{color:var(--no)}
+      @media(max-width:380px){.rev-bet .num{font-size:30px}}
+
+      /* 問題ナビ（戻る／次へ）：画面下部に固定し、解説を見なくても次へ進める。
+         2ボタンは同じサイズ（等分）。終了は問題上部に配置する */
+      body.quiz-active main{padding-bottom:118px}
+      .qnav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:30;
+        width:min(640px,100%);display:grid;grid-template-columns:1fr 1fr;gap:8px;
+        align-items:center;padding:10px 14px;
+        padding-bottom:max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+        background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);
+        border-top:1px solid var(--border)}
+      .nav-btn{display:flex;align-items:center;justify-content:center;gap:6px;
+        min-height:52px;border:1px solid var(--border);border-radius:11px;
+        background:var(--card);box-shadow:var(--shadow);font-size:15px;font-weight:800;
+        white-space:nowrap;padding:6px 4px}
+      .nav-btn svg{flex:0 0 auto}
+      .nav-btn:hover:not(:disabled){border-color:#a1a1aa}
+      .nav-btn.next{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+      .nav-btn.next:hover:not(:disabled){opacity:.88;border-color:transparent}
+      .nav-btn:disabled{opacity:.38;cursor:default;box-shadow:none}
+      .nav-btn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+      @media(max-height:700px){
+        .choice{min-height:56px;font-size:26px}
+        .prompt{font-size:18px;margin:12px 0 10px}
+        .qtitle{font-size:20px;margin-bottom:9px}
+        .felt{padding:10px 12px 11px}
+        .pcard{width:44px}
+        .pcard .r{font-size:19px}
+        .pcard .s{font-size:14px}
+      }
+      /* 解説（実カード・完成率・コール上限）：回答後に常に表示し、下にスクロールして見る */
+      .explain{margin-top:16px}
+      .explain-label{font-size:12px;font-weight:800;color:var(--muted-fg);margin:0 2px}
+
+      /* 問題形式の選択（基本／応用／ランダム） */
+      .format-list{display:grid;gap:8px;margin-bottom:4px}
+      .format-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+        border:1px solid var(--border);border-radius:12px;background:var(--card);
+        box-shadow:var(--shadow);padding:12px 14px;min-height:58px}
+      .format-card:hover{border-color:#a1a1aa}
+      .format-card[aria-pressed="true"]{border-color:var(--fg);background:var(--muted-2);
+        box-shadow:inset 0 0 0 1px var(--fg)}
+      .format-main{flex:1 1 auto;min-width:0}
+      .format-name{font-size:17px;font-weight:800;line-height:1.3}
+      .format-count{font-size:12px;font-weight:800;color:var(--muted-fg);margin-left:7px;
+        font-variant-numeric:tabular-nums;white-space:nowrap}
+      .format-status{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--muted-fg);
+        border:1px solid var(--border);border-radius:999px;padding:3px 9px;background:var(--card);
+        font-variant-numeric:tabular-nums;white-space:nowrap}
+      .format-check{flex:0 0 auto;font-size:16px;font-weight:800;width:22px;text-align:center}
+      .secondary{display:block;width:100%;min-height:48px;border:1px solid var(--border);
+        border-radius:10px;background:var(--card);box-shadow:var(--shadow);
+        font-size:14.5px;font-weight:800;margin-top:8px}
+      .secondary:hover{border-color:#a1a1aa}
+      .review-section-label{font-size:12px;font-weight:800;color:var(--muted-fg);margin:16px 0 8px}
+      .review-section-label:first-of-type{margin-top:4px}
+
+      /* サイクル制：スタート／タイトル／進捗／振り返り */
+      .qtitle{font-size:22px;font-weight:800;line-height:1.35;margin:0 0 12px}
+      .progress{height:4px;background:var(--muted);border-radius:999px;margin:-4px 0 14px;overflow:hidden}
+      .progress-bar{height:100%;background:var(--fg);border-radius:999px;transition:width .25s ease}
+      @media (prefers-reduced-motion:reduce){.progress-bar{transition:none}}
+      .pattern-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+      .pattern-chip{font-size:12px;font-weight:700;border:1px solid var(--border);
+        border-radius:999px;padding:4px 10px;background:var(--card)}
+      .review-title{font-size:24px;font-weight:800;line-height:1.35;margin:2px 0 6px}
+      .review-score{display:flex;align-items:baseline;gap:8px;margin:10px 0 4px;line-height:1}
+      .review-score .num{font-size:48px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+      .review-score .unit{font-size:15px;font-weight:800;color:var(--muted-fg)}
+      .review-sub{font-size:13px;color:var(--muted-fg);margin:0 0 14px;line-height:1.6}
+      .all-correct{border:1px solid var(--ok-border);background:var(--ok-bg);color:var(--ok);
+        border-radius:12px;padding:14px;font-size:16px;font-weight:800;margin-bottom:14px}
+      .mistake{border:1px solid var(--border);border-radius:12px;background:var(--card);
+        box-shadow:var(--shadow);margin-bottom:9px;overflow:hidden}
+      .mistake summary{cursor:pointer;list-style:none;padding:13px 14px;min-height:2rem}
+      .mistake summary::-webkit-details-marker{display:none}
+      .mistake-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+      .mistake-name{font-size:16px;font-weight:800;line-height:1.4}
+      .mistake-chev{color:var(--muted-fg);font-weight:800;flex:0 0 auto}
+      .mistake[open ] .mistake-chev{transform:rotate(90deg)}
+      .mistake-meta{font-size:13px;color:var(--muted-fg);margin-top:4px;font-variant-numeric:tabular-nums}
+      .mistake-meta b{color:var(--no)}
+      .mistake-body{border-top:1px solid var(--border);padding:13px 14px 14px}
+      .mistake .answer{border-top:0;padding-top:2px;margin-top:10px;animation:none}
+      .mistake summary{user-select:none;-webkit-tap-highlight-color:transparent}
+      .mistake summary:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+      .mistake .rt-num{font-size:clamp(20px,6.2vw,28px)}
+      .mistake .outs-count .num{font-size:42px}
+      .mistake .range-table tbody th{font-size:12.5px;padding:9px 6px}
+      .mistake .range-table thead th{font-size:13.5px}
+      .review-correct-label{font-size:12px;font-weight:800;color:var(--muted-fg);margin:16px 0 8px}
+      .note{font-size:11.5px;color:var(--muted-fg);border-top:1px solid var(--border);
+        padding-top:10px;margin-top:16px}
+      .note p{margin:0 0 6px}
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="tabbar">
+        <div class="tabs" role="tablist" aria-label="モード">
+          <button type="button" class="tab" role="tab" data-mode="choice" aria-selected="true">4択モード</button>
+          <button type="button" class="tab" role="tab" data-mode="flash" aria-selected="false">暗記モード</button>
+          <button type="button" class="tab" role="tab" data-mode="table" aria-selected="false" style="flex:.8 1 0">早見表</button>
+        </div>
+      </div>
+
+      <section class="qcard" id="qcard" aria-label="トレーニング">
+        <div id="start-view"></div>
+        <div id="quiz-view" hidden>
+          <div class="qmeta">
+            <span class="qnum" id="qnum"></span>
+            <button type="button" class="end-btn" id="end-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>終了</button>
+          </div>
+          <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+          <h2 class="qtitle" id="qtitle"></h2>
+          <div class="felt">
+            <div>
+              <div class="gl">手札</div>
+              <div class="pcards" id="hand"></div>
+            </div>
+            <div>
+              <div class="gl">ボード</div>
+              <div class="pcards" id="board"></div>
+            </div>
+          </div>
+          <div id="action"></div>
+          <div id="answer" aria-live="polite"></div>
+          <div id="qnav"></div>
+        </div>
+        <div id="review-view" hidden></div>
+      </section>
+
+      <div id="table-view" hidden>
+        <div class="subtabs-wrap">
+          <div class="tabs subtabs" role="tablist" aria-label="早見表の項目">
+            <button type="button" class="tab subtab" role="tab" data-sub="outs" aria-selected="true" aria-controls="sub-outs">アウツ早見表</button>
+            <button type="button" class="tab subtab" role="tab" data-sub="call" aria-selected="false" aria-controls="sub-call">コール早見表</button>
+          </div>
+        </div>
+        <div id="sub-outs" role="tabpanel">
+          <div id="outs-table"></div>
+        </div>
+        <div id="sub-call" role="tabpanel" hidden>
+          <p class="section-sub" style="margin-top:12px">相手のベットから逆引きします。ターンで残り1枚を見る場合に必要なアウツ数です。○コールOK　△条件付き　×フォールド</p>
+          <div id="rev-rows"></div>
+        </div>
+      </div>
+
+      <div class="note">
+        <p>アウツは、相手のトップペア級に勝つ改善を数えています。ボードトップより下のワンペア化は含みません。完成率はアウツがすべて有効な場合の確率です。</p>
+        <p>コール上限はポット比で、直接オッズ基準です。フロップはターン・リバーの2枚を見られる場合（オールイン等）、ターンは残り1枚だけを見る場合の上限です。通常のコールで保証されるのは次の1枚だけなので、追加のベットを払う場合はそのストリートの上限で判断し直してください。</p>
+      </div>
+    </main>
+
+    <script>
+    /* card = {r: 2..14, s: 0..3} */
+    var SUITS = ["♠", "♥", "♦", "♣"];
+    function C(r, s){ return { r: r, s: s }; }
+    function rankLabel(r){ return r === 14 ? "A" : r === 13 ? "K" : r === 12 ? "Q" : r === 11 ? "J" : String(r); }
+    function isRed(s){ return s === 1 || s === 2; }
+    function shuffle(a){
+      a = a.slice();
+      for (var i = a.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+    function suits4(){ return shuffle([0, 1, 2, 3]); }
+    function allSuits(r){ return [C(r,0), C(r,1), C(r,2), C(r,3)]; }
+    function nonSuit(r, s){ return [0,1,2,3].filter(function(x){ return x !== s; }).map(function(x){ return C(r, x); }); }
+    function flushOuts(s, seenRanks){
+      var out = [];
+      for (var r = 14; r >= 2; r--) if (seenRanks.indexOf(r) < 0) out.push(C(r, s));
+      return out;
+    }
+    var BELOW_NOTE = "ボードトップより下のワンペア化は数えていません。";
+    var PAIR_NOTE = "ペアの改善（トリップス／ツーペア）もアウツに含みます。";
+
+    /* ---- scenario builders: each returns hand/board(3)/outs ---- */
+    function scFlush(){
+      var p = pick([
+        { hand:[10,8], top:12, low:4, off:2 },
+        { hand:[9,7],  top:13, low:4, off:2 },
+        { hand:[8,6],  top:12, low:4, off:2 },
+        { hand:[7,5],  top:13, low:3, off:2 },
+        { hand:[9,6],  top:12, low:4, off:2 }
+      ]);
+      var s = suits4(), f = s[0];
+      return { name:"フラッシュドロー", expected:9, note:BELOW_NOTE,
+        hand:[C(p.hand[0],f), C(p.hand[1],f)],
+        board:[C(p.top,f), C(p.low,f), C(p.off,s[1])],
+        outs:flushOuts(f,[p.hand[0],p.hand[1],p.top,p.low]),
+        label:"残りの " + SUITS[f] + " が9枚" };
+    }
+    function scOesd(){
+      /* consecutive four ranks a..a-3, outs a+1 / a-4 */
+      var a = pick([8,9,10,11,12,13]), s = suits4();
+      return { name:"オープンエンド（OESD）", expected:8, note:BELOW_NOTE,
+        hand:[C(a-1,s[0]), C(a-2,s[1])],
+        board:[C(a,s[2]), C(a-3,s[3]), C(2,s[0])],
+        outs:allSuits(a+1).concat(allSuits(a-4)),
+        label:rankLabel(a+1) + "×4枚 ＋ " + rankLabel(a-4) + "×4枚" };
+    }
+    function scOesdWide(){
+      /* ダブルガット形も8アウツのためオープンエンドとして扱う */
+      var p = pick([7,8,9,10]), s = suits4();
+      return { name:"オープンエンド", expected:8, note:BELOW_NOTE,
+        hand:[C(p+1,s[0]), C(p-1,s[1])],
+        board:[C(p+3,s[2]), C(p,s[3]), C(p-3,s[0])],
+        outs:allSuits(p+2).concat(allSuits(p-2)),
+        label:rankLabel(p+2) + "×4枚 ＋ " + rankLabel(p-2) + "×4枚" };
+    }
+    function scGut(){
+      var p = pick([9,10,11,12]), s = suits4();
+      return { name:"ガットショット", expected:4, note:BELOW_NOTE,
+        hand:[C(p,s[0]), C(p-1,s[1])],
+        board:[C(p+1,s[2]), C(p-3,s[3]), C(2,s[0])],
+        outs:allSuits(p-2),
+        label:rankLabel(p-2) + " が4枚だけ" };
+    }
+    function scFlushOesd(){
+      var a = pick([8,9,10,11,12,13]), s = suits4(), f = s[0];
+      return { name:"フラドロ＋オープンエンド", expected:15, note:BELOW_NOTE,
+        hand:[C(a-1,f), C(a-2,f)],
+        board:[C(a,f), C(a-3,s[1]), C(2,f)],
+        outs:flushOuts(f,[a-1,a-2,a,2]).concat(nonSuit(a+1,f), nonSuit(a-4,f)),
+        label:SUITS[f] + "9枚 ＋ " + rankLabel(a+1) + "×3枚 ＋ " + rankLabel(a-4) + "×3枚（" +
+          rankLabel(a+1) + SUITS[f] + "・" + rankLabel(a-4) + SUITS[f] + "は重複）" };
+    }
+    function scFlushGut(){
+      var x = pick([8,9,10,11]), s = suits4(), f = s[0];
+      return { name:"フラドロ＋ガットショット", expected:12, note:BELOW_NOTE,
+        hand:[C(x,f), C(x-1,f)],
+        board:[C(x+2,f), C(x-2,s[1]), C(2,f)],
+        outs:flushOuts(f,[x,x-1,x+2,2]).concat(nonSuit(x+1,f)),
+        label:SUITS[f] + "9枚 ＋ " + rankLabel(x+1) + "×3枚（" + rankLabel(x+1) + SUITS[f] + "は重複）" };
+    }
+    function scGutOver(){
+      var p = pick([
+        { hand:[14,12], board:[13,11,2], gut:10 },
+        { hand:[14,11], board:[13,10,2], gut:12 }
+      ]);
+      var s = suits4();
+      return { name:"ガットショット＋1オーバー", expected:7, note:BELOW_NOTE,
+        hand:[C(p.hand[0],s[0]), C(p.hand[1],s[1])],
+        board:[C(p.board[0],s[2]), C(p.board[1],s[3]), C(p.board[2],s[0])],
+        outs:allSuits(p.gut).concat(nonSuit(14,s[0])),
+        label:rankLabel(p.gut) + "×4枚（ストレート）＋ A×3枚（トップペア）" };
+    }
+    function scOesdOver(){
+      var p = pick([
+        { hand:[14,9], board:[12,11,10], hi:13, lo:8 },
+        { hand:[14,8], board:[11,10,9], hi:12, lo:7 },
+        { hand:[14,7], board:[10,9,8], hi:11, lo:6 }
+      ]);
+      var s = suits4();
+      return { name:"オープンエンド＋1オーバー", expected:11, note:BELOW_NOTE,
+        hand:[C(p.hand[0],s[0]), C(p.hand[1],s[1])],
+        board:[C(p.board[0],s[2]), C(p.board[1],s[3]), C(p.board[2],s[0])],
+        outs:allSuits(p.hi).concat(allSuits(p.lo), nonSuit(14,s[0])),
+        label:rankLabel(p.hi) + "×4枚 ＋ " + rankLabel(p.lo) + "×4枚（ストレート）＋ A×3枚（トップペア）" };
+    }
+    function scGutOver2(){
+      var p = pick([
+        { board:[12,11,2], gut:10 },
+        { board:[12,10,2], gut:11 },
+        { board:[11,10,2], gut:12 }
+      ]);
+      var s = suits4();
+      return { name:"ガットショット＋2オーバー", expected:10, note:"",
+        hand:[C(14,s[0]), C(13,s[1])],
+        board:[C(p.board[0],s[2]), C(p.board[1],s[3]), C(p.board[2],s[0])],
+        outs:allSuits(p.gut).concat(nonSuit(14,s[0]), nonSuit(13,s[1])),
+        label:rankLabel(p.gut) + "×4枚（ストレート）＋ A×3枚 ＋ K×3枚（トップペア）" };
+    }
+    function scOver2(){
+      var p = pick([
+        { hand:[14,13], board:[9,7,2] },
+        { hand:[14,13], board:[10,7,2] },
+        { hand:[14,12], board:[10,7,2] },
+        { hand:[13,12], board:[10,7,2] },
+        { hand:[14,11], board:[9,7,2] }
+      ]);
+      var s = suits4();
+      return { name:"2オーバー", expected:6,
+        note:"ペアを拾っても勝っている保証はないため、実質は割り引いて見ます。",
+        hand:[C(p.hand[0],s[0]), C(p.hand[1],s[1])],
+        board:[C(p.board[0],s[2]), C(p.board[1],s[3]), C(p.board[2],s[0])],
+        outs:nonSuit(p.hand[0],s[0]).concat(nonSuit(p.hand[1],s[1])),
+        label:rankLabel(p.hand[0]) + "×3枚 ＋ " + rankLabel(p.hand[1]) + "×3枚" };
+    }
+    function scOver1(){
+      /* 1オーバーは手札A3固定、ボードは4以上のカードのみ */
+      var p = pick([[13,7,5],[12,8,6],[11,7,4],[13,9,6],[12,7,5]]), s = suits4();
+      return { name:"1オーバー", expected:3, note:BELOW_NOTE,
+        hand:[C(14,s[0]), C(3,s[1])],
+        board:[C(p[0],s[2]), C(p[1],s[3]), C(p[2],s[0])],
+        outs:nonSuit(14,s[0]),
+        label:"A×3枚（トップペア）" };
+    }
+    function scPairImprove(){
+      var p = pick([
+        { hand:[14,13], board:[13,9,4] },
+        { hand:[14,12], board:[12,9,4] },
+        { hand:[13,12], board:[12,8,3] },
+        { hand:[14,11], board:[11,8,3] }
+      ]);
+      var s = suits4();
+      return { name:"ワンペア＋1オーバー", expected:5, note:PAIR_NOTE,
+        hand:[C(p.hand[0],s[0]), C(p.hand[1],s[1])],
+        board:[C(p.board[0],s[2]), C(p.board[1],s[3]), C(p.board[2],s[0])],
+        outs:nonSuit(p.hand[0],s[0]).concat(
+          [0,1,2,3].filter(function(x){ return x !== s[1] && x !== s[2]; })
+            .map(function(x){ return C(p.hand[1],x); })),
+        label:rankLabel(p.hand[0]) + "×3枚（ツーペア）＋ " + rankLabel(p.hand[1]) + "×2枚（トリップス）" };
+    }
+    function scPocket(){
+      var p = pick([
+        { pair:7, board:[14,13,2] },
+        { pair:8, board:[14,12,2] },
+        { pair:9, board:[14,13,3] },
+        { pair:6, board:[13,12,2] },
+        { pair:10, board:[14,13,2] }
+      ]);
+      var s = suits4();
+      return { name:"ポケットペアのセット狙い", expected:2, note:"",
+        hand:[C(p.pair,s[0]), C(p.pair,s[1])],
+        board:[C(p.board[0],s[2]), C(p.board[1],s[3]), C(p.board[2],s[0])],
+        outs:[0,1,2,3].filter(function(x){ return x !== s[0] && x !== s[1]; })
+          .map(function(x){ return C(p.pair,x); }),
+        label:"残りの " + rankLabel(p.pair) + " が2枚だけ" };
+    }
+    function scPairFlush(){
+      /* ペアになっていないAがボードより上＝1オーバーになる局面 */
+      var p = pick([
+        { pair:9, lows:[5,2] }, { pair:8, lows:[5,2] },
+        { pair:9, lows:[6,3] }, { pair:8, lows:[6,3] }
+      ]), s = suits4(), f = s[0];
+      return { name:"フラドロ＋ワンペア＋1オーバー", expected:14, note:PAIR_NOTE,
+        hand:[C(14,f), C(p.pair,f)],
+        board:[C(p.pair,s[1]), C(p.lows[0],f), C(p.lows[1],f)],
+        outs:flushOuts(f,[14,p.pair,p.lows[0],p.lows[1]])
+          .concat(nonSuit(14,f))
+          .concat([0,1,2,3].filter(function(x){ return x !== f && x !== s[1]; })
+            .map(function(x){ return C(p.pair,x); })),
+        label:SUITS[f] + "9枚 ＋ A×3枚（ツーペア）＋ " + rankLabel(p.pair) + "×2枚（トリップス）" };
+    }
+    function scPairOesd(){
+      /* ペアになっていない手札（p+1）がボードトップ（p）より上＝1オーバーになる局面 */
+      var p = pick([9,10,11,12]), s = suits4();
+      return { name:"ワンペア＋オープンエンド＋1オーバー", expected:13, note:PAIR_NOTE,
+        hand:[C(p+1,s[0]), C(p,s[1])],
+        board:[C(p,s[2]), C(p-1,s[3]), C(p-2,s[0])],
+        outs:allSuits(p+2).concat(allSuits(p-3), nonSuit(p+1,s[0]),
+          [0,1,2,3].filter(function(x){ return x !== s[1] && x !== s[2]; })
+            .map(function(x){ return C(p,x); })),
+        label:"ストレート8枚（" + rankLabel(p+2) + "・" + rankLabel(p-3) + "）＋ " +
+          rankLabel(p+1) + "×3枚（ツーペア）＋ " + rankLabel(p) + "×2枚（トリップス）" };
+    }
+    function scPairGut(){
+      /* ペアになっていないAがボードより上＝1オーバーになる局面 */
+      var p = pick([7,8,9,10]), s = suits4();
+      return { name:"ワンペア＋ガットショット＋1オーバー", expected:9, note:PAIR_NOTE,
+        hand:[C(14,s[0]), C(p,s[1])],
+        board:[C(p,s[2]), C(p+2,s[3]), C(p-1,s[0])],
+        outs:allSuits(p+1).concat(nonSuit(14,s[0]),
+          [0,1,2,3].filter(function(x){ return x !== s[1] && x !== s[2]; })
+            .map(function(x){ return C(p,x); })),
+        label:rankLabel(p+1) + "×4枚（ガットショット）＋ A×3枚（ツーペア）＋ " +
+          rankLabel(p) + "×2枚（トリップス）" };
+    }
+
+    function scFlushOver1(){
+      /* フラドロ9枚＋Aのトップペア3枚＝12枚。ペアになっていない手札はAのみ＝1オーバー */
+      var p = pick([
+        { x:8, top:12, low:4 }, { x:7, top:13, low:4 },
+        { x:6, top:12, low:3 }, { x:8, top:11, low:4 },
+        { x:7, top:12, low:3 }
+      ]), s = suits4(), f = s[0];
+      return { name:"フラドロ＋1オーバー", expected:12, note:BELOW_NOTE,
+        hand:[C(14,f), C(p.x,f)],
+        board:[C(p.top,f), C(p.low,f), C(2,s[1])],
+        outs:flushOuts(f,[14,p.x,p.top,p.low]).concat(nonSuit(14,f)),
+        label:SUITS[f] + "9枚 ＋ A×3枚（トップペア）" };
+    }
+    function scFlushOver2(){
+      /* フラドロ9枚＋A・Kのトップペア各3枚＝15枚。ボードトップはKより下＝2オーバー */
+      var p = pick([
+        { top:12, low:4 }, { top:11, low:4 },
+        { top:12, low:3 }, { top:10, low:4 }
+      ]), s = suits4(), f = s[0];
+      return { name:"フラドロ＋2オーバー", expected:15, note:BELOW_NOTE,
+        hand:[C(14,f), C(13,f)],
+        board:[C(p.top,f), C(p.low,f), C(2,s[1])],
+        outs:flushOuts(f,[14,13,p.top,p.low]).concat(nonSuit(14,f), nonSuit(13,f)),
+        label:SUITS[f] + "9枚 ＋ A×3枚 ＋ K×3枚（トップペア）" };
+    }
+
+    /* 全18パターン：基本9問（単一ドロー・基本形）／応用9問（コンボ系）／ランダムは全18から10問 */
+    var BUILDERS = [
+      { fn:scPocket, name:"ポケットペアのセット狙い", group:"basic" },
+      { fn:scOver1, name:"1オーバー", group:"basic" },
+      { fn:scGut, name:"ガットショット", group:"basic" },
+      { fn:scPairImprove, name:"ワンペア＋1オーバー", group:"basic" },
+      { fn:scOver2, name:"2オーバー", group:"basic" },
+      { fn:scGutOver, name:"ガットショット＋1オーバー", group:"basic" },
+      { fn:scOesd, name:"オープンエンド（OESD）", group:"basic" },
+      { fn:scOesdWide, name:"オープンエンド", group:"basic" },
+      { fn:scFlush, name:"フラッシュドロー", group:"basic" },
+      { fn:scPairGut, name:"ワンペア＋ガットショット＋1オーバー", group:"advanced" },
+      { fn:scGutOver2, name:"ガットショット＋2オーバー", group:"advanced" },
+      { fn:scOesdOver, name:"オープンエンド＋1オーバー", group:"advanced" },
+      { fn:scFlushGut, name:"フラドロ＋ガットショット", group:"advanced" },
+      { fn:scFlushOver1, name:"フラドロ＋1オーバー", group:"advanced" },
+      { fn:scPairOesd, name:"ワンペア＋オープンエンド＋1オーバー", group:"advanced" },
+      { fn:scPairFlush, name:"フラドロ＋ワンペア＋1オーバー", group:"advanced" },
+      { fn:scFlushOesd, name:"フラドロ＋オープンエンド", group:"advanced" },
+      { fn:scFlushOver2, name:"フラドロ＋2オーバー", group:"advanced" }
+    ];
+    function key(c){ return c.r + "-" + c.s; }
+    function validScenario(sc){
+      var seen = {}, i, cards = sc.hand.concat(sc.board);
+      for (i = 0; i < cards.length; i++){
+        if (seen[key(cards[i])]) return false;
+        seen[key(cards[i])] = true;
+      }
+      if (sc.outs.length !== sc.expected) return false;
+      var outSeen = {};
+      for (i = 0; i < sc.outs.length; i++){
+        if (seen[key(sc.outs[i])] || outSeen[key(sc.outs[i])]) return false;
+        outSeen[key(sc.outs[i])] = true;
+      }
+      return true;
+    }
+    function makeQuestionFrom(builder){
+      /* 出題はすべてフロップ（ボード3枚） */
+      for (var attempt = 0; attempt < 60; attempt++){
+        var sc = builder.fn();
+        if (!validScenario(sc)) continue;
+        sc.hand = shuffle(sc.hand);
+        sc.board = shuffle(sc.board);
+        sc.outs = sc.outs.slice().sort(function(a,b){ return b.r - a.r || a.s - b.s; });
+        sc.choices = makeChoices(sc.expected);
+        return sc;
+      }
+      return makeQuestionFrom(builder);
+    }
+    function makeChoices(correct){
+      var pool = [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]
+        .filter(function(n){ return n !== correct && Math.abs(n - correct) <= 5; });
+      return shuffle([correct].concat(shuffle(pool).slice(0,3)));
+    }
+
+    /* ---- numbers: same formulas as アウツ早見表 ---- */
+    function callLimit(equity){ return Math.round(equity / (1 - 2 * equity) * 100); }
+    function stats(outs){
+      var riverEquity = 1 - (47 - outs) / 47 * (46 - outs) / 46;
+      var flopLimit = outs === 9 ? 117 : outs === 3 ? 18 : callLimit(riverEquity);
+      /* 上限が300%を超える（完成率50%超で無限大を含む）場合は一律「300＋%」 */
+      var flopOver = riverEquity >= 0.5 || flopLimit > 300;
+      return {
+        nextFromFlop: Math.round(outs / 47 * 100),
+        byRiver: Math.round(riverEquity * 100),
+        remainingOne: Math.round(outs / 46 * 100),
+        flopOver: flopOver,
+        flopLimit: flopLimit,
+        flopLabel: flopOver ? "300＋%" : (flopLimit + "%"),
+        turnLimit: callLimit(outs / 46)
+      };
+    }
+    function heatClass(value, steps){
+      for (var i = 0; i < steps.length; i++) if (value < steps[i]) return "heat-" + (i + 1);
+      return "heat-5";
+    }
+    function cardHTML(c, cls){
+      return '<div class="pcard ' + (cls || "") + (isRed(c.s) ? " red" : "") + '">' +
+        '<span class="r">' + rankLabel(c.r) + '</span><span class="s">' + SUITS[c.s] + '</span></div>';
+    }
+    function numCell(value, cap, current, steps){
+      return '<td class="' + heatClass(value, steps) + (current ? " current" : "") + '">' +
+        '<div class="rt-num">' + value + '<span class="rt-unit">%</span></div>' +
+        '<div class="rt-cap">' + cap + '</div></td>';
+    }
+    function emptyCell(current){
+      return '<td class="heat-0' + (current ? " current" : "") + '"><div class="rt-empty">—</div></td>';
+    }
+    function answerHTML(q, verdictHTML, footerHTML){
+      /* 正誤＋内訳＋アウツ数の下に、解説（実カード・完成率・コール上限）を常に表示する */
+      var st = stats(q.expected);
+      var flopLimitCell = st.flopOver
+        ? '<td class="heat-5 current">' +
+          '<div class="rt-num">300<span class="rt-unit">＋%</span></div>' +
+          '<div class="rt-cap">2枚見られる場合</div></td>'
+        : numCell(st.flopLimit, "2枚見られる場合", true, [15,30,60,100]);
+      var memory = q.expected + "アウツ → 完成率はターン " + st.nextFromFlop + "%・リバー " + st.byRiver +
+        "%、コール上限はフロップ " + st.flopLabel + "／ターン " + st.turnLimit + "%";
+      var detail =
+        '<div class="explain"><p class="explain-label">解説</p>' +
+        '<div class="out-cards"><div class="gl">アウツの実カード</div><div class="pcards">' +
+          q.outs.map(function(c){ return cardHTML(c, "mini"); }).join("") + '</div></div>' +
+        '<p class="memory">' + memory + '</p>' +
+        (q.note ? '<p class="answer-note">' + q.note + '</p>' : "") +
+        '<section class="compare" aria-label="完成率とコール上限">' +
+        '<table class="range-table"><thead><tr><th scope="col"></th>' +
+          '<th scope="col" class="current">フロップ</th>' +
+          '<th scope="col">ターン</th>' +
+          '<th scope="col">リバー</th></tr></thead><tbody>' +
+        '<tr><th scope="row">完成率</th>' +
+          emptyCell(true) +
+          numCell(st.nextFromFlop, "次の1枚で完成", false, [10,18,28,40]) +
+          numCell(st.byRiver, "ターン＋リバーの2枚", false, [10,18,28,40]) +
+        '</tr>' +
+        '<tr><th scope="row">コール上限<span class="rt-sub">ポット比</span></th>' +
+          flopLimitCell +
+          numCell(st.turnLimit, "残り1枚だけ見る場合", false, [15,30,60,100]) +
+          emptyCell(false) +
+        '</tr></tbody></table></section></div>';
+      return '<div class="answer">' +
+        verdictHTML +
+        '<div class="answer-head"><div>' +
+          '<div class="answer-label" style="font-size:15px;color:var(--fg)">' + q.label + '</div>' +
+        '</div>' +
+        '<div class="outs-count"><span class="num">' + q.expected + '</span><span class="unit">アウツ</span></div></div>' +
+        (footerHTML || "") + detail +
+      '</div>';
+    }
+
+
+    /* ---- 早見表タブ：アウツ早見表（完成率＋コール上限の一覧）＋コール早見表（逆引き） ---- */
+    var OUT_EXAMPLES = {
+      15:"フラドロ＋オープンエンド", 14:"フラドロ＋ワンペア＋1オーバー",
+      13:"ワンペア＋オープンエンド＋1オーバー", 12:"フラドロ＋ガットショット",
+      11:"オープンエンド＋1オーバー", 10:"ガットショット＋2オーバー",
+      9:"フラッシュドロー", 8:"オープンエンド",
+      7:"ガットショット＋1オーバー", 6:"2オーバー",
+      5:"ワンペア＋1オーバー", 4:"ガットショット",
+      3:"1オーバー", 2:"ポケットペアのセット狙い", 1:"特定の1枚だけ"
+    };
+    var REVERSE = [
+      { bet:33, need:20, cells:[
+        ["ok","○","9アウツ以上","フラドロでちょうど"],
+        ["cond","△","8アウツ","OESDは17%・少し不足"],
+        ["no","×","7アウツ以下",""]] },
+      { bet:50, need:25, cells:[
+        ["ok","○","12アウツ以上","フラドロ＋ガットで26%"],
+        ["cond","△","9アウツ","フラドロは20%・不足分はインプライド頼み"],
+        ["no","×","8アウツ以下",""]] },
+      { bet:75, need:30, cells:[
+        ["ok","○","15アウツ級","フラドロ＋OESDで33%"],
+        ["cond","△","12アウツ","26%・インプライド込みで条件付き"],
+        ["no","×","9アウツ以下",""]] },
+      { bet:100, need:33, cells:[
+        ["cond","△","15アウツでも僅かに不足","33%・インプライド込みで条件付き"],
+        ["no","×","12アウツ以下","ドローだけでは不足"]] },
+      { bet:150, need:38, cells:[
+        ["no","×","15アウツでも不足","33%・ドローだけでは不足"],
+        ["no","×","メイドハンドの強さで判断",""]] }
+    ];
+    function otNumCell(value, steps){
+      return '<td class="' + heatClass(value, steps) + '">' +
+        '<div class="ot-num">' + value + '<span class="u">%</span></div></td>';
+    }
+    function outsTableHTML(){
+      var rows = "";
+      for (var outs = 15; outs >= 1; outs--){
+        var st = stats(outs);
+        var flopCell = st.flopOver
+          ? '<td class="heat-5"><div class="ot-num">300<span class="u">＋%</span></div></td>'
+          : otNumCell(st.flopLimit, [15,30,60,100]);
+        rows += '<tr>' +
+          '<th scope="row" class="ot-outs">' + outs + '<span class="ot-unit">枚</span></th>' +
+          '<td class="ot-ex">' + OUT_EXAMPLES[outs] + '</td>' +
+          otNumCell(st.nextFromFlop, [10,18,28,40]) +
+          otNumCell(st.byRiver, [10,18,28,40]) +
+          flopCell +
+          otNumCell(st.turnLimit, [15,30,60,100]) +
+        '</tr>';
+      }
+      return '<section class="compare" aria-label="アウツ数ごとの完成率とコール上限">' +
+        '<table class="range-table outs-table combined-table">' +
+          '<colgroup><col style="width:12%"><col style="width:26%">' +
+          '<col style="width:15.5%"><col style="width:15.5%">' +
+          '<col style="width:15.5%"><col style="width:15.5%"></colgroup>' +
+          '<thead>' +
+            '<tr><th scope="col" rowspan="2">アウツ</th>' +
+            '<th scope="col" rowspan="2">代表例</th>' +
+            '<th scope="col" colspan="2">完成率</th>' +
+            '<th scope="col" colspan="2">コール上限</th></tr>' +
+            '<tr class="sub-row">' +
+              '<th scope="col">ターン</th><th scope="col">リバー</th>' +
+              '<th scope="col">フロップ</th><th scope="col">ターン</th>' +
+            '</tr>' +
+          '</thead><tbody>' + rows + '</tbody></table>' +
+        '<div class="stat-note">' +
+          "完成率はフロップから見た確率です（ターン＝次の1枚、リバー＝ターン＋リバーの2枚）。" +
+          "コール上限はポット比で、フロップは2枚見られる場合（オールイン等）、ターンは残り1枚だけを見る場合の上限です。" +
+        '</div>' +
+      '</section>';
+    }
+    document.getElementById("outs-table").innerHTML = outsTableHTML();
+    document.getElementById("rev-rows").innerHTML = REVERSE.map(function(r){
+      var cells = r.cells.map(function(c){
+        return '<div class="rev-cell ' + c[0] + '">' +
+          '<div class="mark">' + c[1] + '</div>' +
+          '<div class="lbl">' + c[2] + '</div>' +
+          (c[3] ? '<div class="sub">' + c[3] + '</div>' : "") +
+        '</div>';
+      }).join("");
+      return '<article class="rev-card">' +
+        '<div class="rev-head">' +
+          '<div class="rev-bet"><span class="unit">相手のベット</span><span class="num">' + r.bet + '%</span></div>' +
+          '<div class="rev-need">必要勝率 <b>' + r.need + '%</b></div>' +
+        '</div>' +
+        '<div class="rev-cells" style="grid-template-columns:repeat(' + r.cells.length + ',1fr)">' + cells + '</div>' +
+      '</article>';
+    }).join("");
+
+    /* ---- state / rendering：スタート（形式選択）→ 問題（戻る／次へ）→ 振り返り → スタート ---- */
+    var FORMATS = [
+      { id:"basic", label:"基本" },
+      { id:"advanced", label:"応用" },
+      { id:"random", label:"ランダム" }
+    ];
+    var mode = "choice";
+    var trainingMode = "choice";
+    var format = "basic";
+    var phase = "start"; /* start | question | review */
+    var deck = []; /* [{q, revealed, chosen, correct}] 全問を先に生成し、戻っても同じ局面を表示する */
+    var deckIdx = 0;
+    var reviewPartial = false; /* 「終了」で途中振り返り中かどうか */
+    /* モード（4択／暗記）×形式（基本／応用／ランダム）ごとに進捗を別々に保持し、途中から再開する */
+    var states = {
+      choice: { selected:"basic", basic:null, advanced:null, random:null },
+      flash: { selected:"basic", basic:null, advanced:null, random:null }
+    };
+    var current = null;
+    var startView = document.getElementById("start-view");
+    var quizView = document.getElementById("quiz-view");
+    var reviewView = document.getElementById("review-view");
+    var qnumEl = document.getElementById("qnum");
+    var qtitleEl = document.getElementById("qtitle");
+    var progressBar = document.getElementById("progress-bar");
+    var handEl = document.getElementById("hand");
+    var boardEl = document.getElementById("board");
+    var actionEl = document.getElementById("action");
+    var answerEl = document.getElementById("answer");
+    var qnavEl = document.getElementById("qnav");
+
+    function showOnly(view){
+      startView.hidden = view !== startView;
+      quizView.hidden = view !== quizView;
+      reviewView.hidden = view !== reviewView;
+      document.body.classList.toggle("quiz-active", view === quizView);
+    }
+    function entry(){ return deck[deckIdx]; }
+    function buildersForFormat(f){
+      if (f === "random") return shuffle(BUILDERS).slice(0, 10);
+      return BUILDERS.filter(function(b){ return b.group === f; });
+    }
+    function formatCount(f){
+      return f === "random" ? 10 : BUILDERS.filter(function(b){ return b.group === f; }).length;
+    }
+    function formatLabel(f){
+      for (var i = 0; i < FORMATS.length; i++) if (FORMATS[i].id === f) return FORMATS[i].label;
+      return f;
+    }
+    function deckIncomplete(d){
+      return !!(d && d.length && d.some(function(e){ return !isComplete(e); }));
+    }
+    function comboInfo(f){
+      if (f === format) return { deck: deck, deckIdx: deckIdx, phase: phase };
+      return states[trainingMode][f] || { deck: [], deckIdx: 0, phase: "start" };
+    }
+    function saveState(){
+      states[trainingMode].selected = format;
+      states[trainingMode][format] = {
+        phase: phase, deck: deck, deckIdx: deckIdx, reviewPartial: reviewPartial
+      };
+    }
+    function loadCombo(m, f){
+      var st = states[m][f];
+      if (!st){
+        phase = "start"; deck = []; deckIdx = 0; reviewPartial = false; current = null;
+        return;
+      }
+      phase = st.phase; deck = st.deck; deckIdx = st.deckIdx;
+      reviewPartial = !!st.reviewPartial;
+    }
+    function renderPhase(){
+      if (phase === "question") showQuestion();
+      else if (phase === "review") showReview(reviewPartial);
+      else showStart();
+    }
+    function restoreMode(m){
+      trainingMode = m;
+      format = states[m].selected || "basic";
+      loadCombo(m, format);
+      renderPhase();
+    }
+    function isComplete(e){
+      return e.revealed;
+    }
+    function showStart(){
+      phase = "start";
+      current = null;
+      var resumable = deckIncomplete(deck);
+      startView.innerHTML =
+        '<div class="format-list" role="group" aria-label="問題形式">' + FORMATS.map(function(f){
+          var info = comboInfo(f.id);
+          var infoResumable = deckIncomplete(info.deck);
+          var status = infoResumable
+            ? '<span class="format-status">途中 ' + (info.deckIdx + 1) + '/' + info.deck.length + '</span>'
+            : (f.id === format ? '<span class="format-check" aria-hidden="true">✓</span>' : "");
+          return '<button type="button" class="format-card" data-format="' + f.id +
+            '" aria-pressed="' + (f.id === format) + '">' +
+            '<span class="format-main"><span class="format-name">' + f.label + '</span>' +
+            '<span class="format-count">' + formatCount(f.id) + '問</span></span>' + status + '</button>';
+        }).join("") + '</div>' +
+        '<button type="button" class="primary" id="start-btn">' +
+          (resumable
+            ? "続きからスタート（" + (deckIdx + 1) + "/" + deck.length + "問目）"
+            : "スタート") + '</button>' +
+        (resumable
+          ? '<button type="button" class="secondary" id="restart-btn">最初からやり直す</button>'
+          : "");
+      showOnly(startView);
+    }
+    function startCycle(restart){
+      if (!restart && deckIncomplete(deck)){
+        /* 途中終了した同じ形式は、離れた問題から再開する */
+        showQuestion();
+        window.scrollTo({ top: 0 });
+        return;
+      }
+      deck = shuffle(buildersForFormat(format)).map(function(b){
+        return { q: makeQuestionFrom(b), revealed: false, chosen: null, correct: null };
+      });
+      deckIdx = 0;
+      reviewPartial = false;
+      showQuestion();
+      window.scrollTo({ top: 0 });
+    }
+    function verdictHTML(e){
+      if (trainingMode !== "choice") return "";
+      return e.correct
+        ? '<div class="verdict ok">正解</div>'
+        : '<div class="verdict no">不正解 — 正解は' + e.q.expected + '枚</div>';
+    }
+    function navIcon(paths){
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        paths + '</svg>';
+    }
+    var ICON_BACK = navIcon('<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>');
+    var ICON_NEXT = navIcon('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>');
+    function renderNav(){
+      var e = entry();
+      var isLast = deckIdx >= deck.length - 1;
+      var nextEnabled = isComplete(e);
+      /* 戻る／次へは同じサイズ。終了は問題上部のボタン */
+      qnavEl.innerHTML =
+        '<div class="qnav">' +
+          '<button type="button" class="nav-btn" id="nav-back"' +
+            (deckIdx === 0 ? " disabled" : "") + '>' + ICON_BACK + '戻る</button>' +
+          '<button type="button" class="nav-btn next" id="nav-next"' +
+            (nextEnabled ? "" : " disabled") + '>' + ICON_NEXT +
+            (isLast && nextEnabled ? "振り返りを見る" : "次へ") + '</button>' +
+        '</div>';
+    }
+    function showQuestion(){
+      phase = "question";
+      var e = entry();
+      current = e.q;
+      qnumEl.textContent = (deckIdx + 1) + "/" + deck.length;
+      progressBar.style.width = ((deckIdx + 1) / deck.length * 100) + "%";
+      qtitleEl.textContent = current.name;
+      handEl.innerHTML = current.hand.map(function(c){ return cardHTML(c); }).join("");
+      boardEl.innerHTML = current.board.map(function(c){ return cardHTML(c); }).join("");
+      if (trainingMode === "choice"){
+        actionEl.innerHTML =
+          '<p class="prompt">アウツは何枚？</p>' +
+          '<div class="choices">' + current.choices.map(function(n){
+            var cls = "";
+            if (e.revealed){
+              cls = n === current.expected ? " correct" : (n === e.chosen ? " wrong" : " dim");
+            }
+            return '<button type="button" class="choice' + cls + '" data-n="' + n +
+              '" aria-label="' + n + '枚"' + (e.revealed ? " disabled" : "") + '>' +
+              n + '<span class="unit">枚</span></button>';
+          }).join("") + '</div>';
+      } else {
+        actionEl.innerHTML =
+          '<p class="prompt">アウツ数を思い浮かべてください</p>' +
+          '<p class="prompt-sub">内訳まで頭の中で言えたら答えを見ます。</p>' +
+          (e.revealed ? "" : '<button type="button" class="primary" id="reveal-btn">答えを見る</button>');
+      }
+      answerEl.innerHTML = e.revealed
+        ? answerHTML(current, verdictHTML(e), "")
+        : "";
+      renderNav();
+      showOnly(quizView);
+    }
+    function goBack(){
+      if (deckIdx === 0) return;
+      deckIdx--;
+      showQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function goNext(){
+      if (!isComplete(entry())) return;
+      if (deckIdx >= deck.length - 1){
+        showReview(false);
+      } else {
+        deckIdx++;
+        showQuestion();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+    function endCycle(){
+      /* 途中でも終了でき、その時点までの振り返りを表示する（未回答は未回答として扱う） */
+      showReview(true);
+    }
+    function showReview(partial){
+      phase = "review";
+      var isChoice = trainingMode === "choice";
+      var answered = deck.filter(function(e){ return isComplete(e); });
+      var correctCount = deck.filter(function(e){ return e.correct; }).length;
+      var mistakes = isChoice
+        ? deck.filter(function(e){ return e.revealed && !e.correct; }) : [];
+      var unanswered = deck.filter(function(e){ return !isComplete(e); });
+      var answeredCount = answered.length;
+      reviewPartial = !!partial && unanswered.length > 0;
+      function itemHTML(e, meta){
+        var q = e.q;
+        return '<details class="mistake"><summary>' +
+          '<span class="mistake-head"><span class="mistake-name">' + q.name + '</span>' +
+          '<span class="mistake-chev" aria-hidden="true">›</span></span>' +
+          '<span class="mistake-meta" style="display:block">' + meta + '</span>' +
+          '</summary><div class="mistake-body">' +
+          '<div class="felt">' +
+            '<div><div class="gl">手札</div><div class="pcards">' +
+              q.hand.map(function(c){ return cardHTML(c); }).join("") + '</div></div>' +
+            '<div><div class="gl">ボード</div><div class="pcards">' +
+              q.board.map(function(c){ return cardHTML(c); }).join("") + '</div></div>' +
+          '</div>' +
+          answerHTML(q, "", "") +
+          '</div></details>';
+      }
+      var html =
+        '<h2 class="review-title">振り返り</h2>' +
+        '<div class="review-score"><span class="num">' +
+          (isChoice ? correctCount : answeredCount) + "/" + deck.length + '</span>' +
+          '<span class="unit">' + (isChoice ? "正解" : "回答済み") + '</span></div>';
+      if (mistakes.length === 0 && unanswered.length === 0){
+        html += '<p class="review-sub">' + formatLabel(format) + '（' + deck.length + '問）を終了しました。</p>' +
+          '<div class="all-correct">' + (isChoice
+            ? "全問正解です。アウツ数がそのまま浮かぶ状態です。"
+            : "全問終了しました。アウツ数がそのまま浮かぶ状態です。") + '</div>';
+      } else {
+        html += '<p class="review-sub">' +
+          (reviewPartial ? "途中終了時点の振り返りです。" : "") +
+          (isChoice
+            ? '回答済み' + answeredCount + '問中' + correctCount + '問正解'
+            : '回答済み' + answeredCount + '問') +
+          (unanswered.length ? '、未回答' + unanswered.length + '問' : "") +
+          'です。タップすると手札・ボードと裏面（アウツの実カード・完成率・コール上限）を見返せます。</p>';
+        if (mistakes.length){
+          html += '<p class="review-section-label">間違えた問題（' + mistakes.length + '問）</p>' +
+            mistakes.map(function(e){
+              return itemHTML(e, "あなたの回答 <b>" + e.chosen + "枚</b>　正解 " + e.q.expected + "枚");
+            }).join("");
+        }
+        if (unanswered.length){
+          html += '<p class="review-section-label">未回答の問題（' + unanswered.length + '問）</p>' +
+            unanswered.map(function(e){
+              return itemHTML(e, "<b>未回答</b>　正解 " + e.q.expected + "枚");
+            }).join("");
+        }
+        var doneList = isChoice
+          ? deck.filter(function(e){ return e.correct; }) : answered;
+        if (doneList.length){
+          html += '<p class="review-correct-label">' +
+            (isChoice ? "正解したパターン" : "回答済みパターン") + '</p>' +
+            '<div class="pattern-chips">' + doneList.map(function(e){
+              return '<span class="pattern-chip">' + e.q.name + "（" + e.q.expected + "枚）</span>";
+            }).join("") + '</div>';
+        }
+      }
+      html += '<button type="button" class="primary" id="back-start-btn">スタート画面に戻る</button>';
+      reviewView.innerHTML = html;
+      showOnly(reviewView);
+      window.scrollTo({ top: 0 });
+    }
+    document.getElementById("qcard").addEventListener("click", function(ev){
+      if (ev.target.closest("#start-btn")){ startCycle(false); return; }
+      if (ev.target.closest("#restart-btn")){ startCycle(true); return; }
+      var formatCard = ev.target.closest(".format-card");
+      if (formatCard && phase === "start"){
+        var nextFormat = formatCard.getAttribute("data-format");
+        if (nextFormat !== format){
+          saveState();
+          format = nextFormat;
+          states[trainingMode].selected = format;
+          loadCombo(trainingMode, format);
+          renderPhase();
+          window.scrollTo({ top: 0 });
+        }
+        return;
+      }
+      if (ev.target.closest("#back-start-btn")){
+        if (!reviewPartial){ deck = []; deckIdx = 0; }
+        /* 途中終了の場合は進捗を残し、スタート画面から続き／他の形式を選べる */
+        showStart();
+        saveState();
+        window.scrollTo({ top: 0 });
+        return;
+      }
+      if (phase !== "question") return;
+      var e = entry();
+      if (ev.target.closest("#nav-back")){ goBack(); return; }
+      if (ev.target.closest("#end-btn")){ endCycle(); return; }
+      if (ev.target.closest("#nav-next")){ goNext(); return; }
+      if (ev.target.closest("#reveal-btn") && !e.revealed){
+        e.revealed = true;
+        var keepY = window.scrollY;
+        showQuestion();
+        window.scrollTo(0, keepY);
+        return;
+      }
+      var btn = ev.target.closest(".choice");
+      if (btn && !e.revealed){
+        e.chosen = Number(btn.getAttribute("data-n"));
+        e.correct = e.chosen === e.q.expected;
+        e.revealed = true;
+        var keepY2 = window.scrollY;
+        showQuestion();
+        window.scrollTo(0, keepY2);
+      }
+    });
+    document.querySelectorAll(".subtab").forEach(function(tab){
+      tab.addEventListener("click", function(){
+        var sub = tab.getAttribute("data-sub");
+        document.querySelectorAll(".subtab").forEach(function(t){
+          t.setAttribute("aria-selected", String(t === tab));
+        });
+        document.getElementById("sub-outs").hidden = sub !== "outs";
+        document.getElementById("sub-call").hidden = sub !== "call";
+      });
+    });
+    document.querySelectorAll(".tabbar .tab").forEach(function(tab){
+      tab.addEventListener("click", function(){
+        var next = tab.getAttribute("data-mode");
+        if (next === mode) return;
+        document.querySelectorAll(".tabbar .tab").forEach(function(t){
+          t.setAttribute("aria-selected", String(t === tab));
+        });
+        if (next === "table"){
+          mode = "table";
+          document.getElementById("qcard").hidden = true;
+          document.getElementById("table-view").hidden = false;
+          window.scrollTo({ top: 0 });
+          return;
+        }
+        document.getElementById("table-view").hidden = true;
+        document.getElementById("qcard").hidden = false;
+        mode = next;
+        if (next !== trainingMode){
+          saveState();
+          restoreMode(next);
+          window.scrollTo({ top: 0 });
+        }
+      });
+    });
+    document.addEventListener("keydown", function(ev){
+      if (ev.target !== document.body || mode === "table") return;
+      if (phase === "question" && ev.key === "ArrowLeft"){ goBack(); return; }
+      if (phase === "question" && ev.key === "ArrowRight"){ goNext(); return; }
+      if (phase === "question" && !entry().revealed && trainingMode === "choice" &&
+          ["1","2","3","4"].indexOf(ev.key) >= 0){
+        var btns = actionEl.querySelectorAll(".choice");
+        var btn = btns[Number(ev.key) - 1];
+        if (btn) btn.click();
+      } else if (ev.key === "Enter"){
+        if (phase === "start"){
+          var sb = document.getElementById("start-btn");
+          if (sb) sb.click();
+        } else if (phase === "review"){
+          var bb = document.getElementById("back-start-btn");
+          if (bb) bb.click();
+        } else if (phase === "question" && !entry().revealed && trainingMode === "flash"){
+          var rb = document.getElementById("reveal-btn");
+          if (rb) rb.click();
+        } else if (phase === "question" && isComplete(entry())){
+          goNext();
+        }
+      }
+    });
+    showStart();
+    </script>
+  </body>
+</html>
