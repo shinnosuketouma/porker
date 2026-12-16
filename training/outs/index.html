@@ -26,7 +26,6 @@
         --raise:#e5484d;--shadow:0 1px 2px rgba(0,0,0,.05);
         --ok:#15803d;--ok-bg:#f0fdf4;--ok-border:#bbf7d0;
         --no:#dc2626;--no-bg:#fef2f2;--no-border:#fecaca;
-        --cond:#b45309;--cond-bg:#fffbeb;--cond-border:#fde68a;
         --heat-0-bg:#fafafa;--heat-0-fg:#a1a1aa;
         --heat-1-bg:#f4f4f5;--heat-1-fg:#52525b;
         --heat-2-bg:#e4e4e7;--heat-2-fg:#27272a;
@@ -39,7 +38,6 @@
         --muted:#18181b;--muted-2:#131315;--accent:#fafafa;--accent-fg:#09090b;--shadow:0 1px 2px rgba(0,0,0,.4);
         --ok:#4ade80;--ok-bg:#052e16;--ok-border:#14532d;
         --no:#f87171;--no-bg:#450a0a;--no-border:#7f1d1d;
-        --cond:#fbbf24;--cond-bg:#451a03;--cond-border:#78350f;
         --heat-0-bg:#131315;--heat-0-fg:#71717a;
         --heat-1-bg:#18181b;--heat-1-fg:#a1a1aa;
         --heat-2-bg:#27272a;--heat-2-fg:#e4e4e7;
@@ -48,7 +46,9 @@
         --heat-5-bg:#fafafa;--heat-5-fg:#09090b}
       }
       *{box-sizing:border-box}
-      html{-webkit-text-size-adjust:100%;overflow-anchor:none}
+      /* スクロールバー分の幅を常時確保し、基本（5行）／全て（15行）の切替で
+         ページ高さが変わっても表の横幅が動かないようにする */
+      html{-webkit-text-size-adjust:100%;overflow-anchor:none;scrollbar-gutter:stable}
       body{margin:0;background:var(--bg);color:var(--fg);
         font-family:"Inter","Noto Sans JP",-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;
         font-size:15px;line-height:1.55}
@@ -132,17 +132,82 @@
 
       .compare{margin-top:12px;background:var(--card);border:1px solid var(--border);
         border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
-      .range-table{width:100%;border-collapse:collapse;table-layout:fixed}
-      .range-table th,.range-table td{border:1px solid var(--border);text-align:center;
-        vertical-align:middle;padding:10px 4px}
-      .range-table thead th{background:var(--muted);font-size:15px;font-weight:800;line-height:1.3}
-      .range-table thead th:first-child{width:27%}
-      .range-table thead th.current{background:var(--accent);color:var(--accent-fg)}
-      .range-table tbody th{background:var(--muted-2);text-align:left;padding:10px 8px;
-        font-size:13.5px;font-weight:800;line-height:1.4;overflow-wrap:break-word}
-      .range-table tbody th .rt-sub{display:block;font-size:10.5px;font-weight:700;
+      /* 早見表（アウツ／コール）は table 要素ではなく CSSグリッド（div）で組む。
+         WebKit系では table＋width/min-width 指定でも、基本表示（5行）のとき
+         表が枠の約8割幅で止まり右側に空白ができたため。
+         グリッドなら列配分は grid-template-columns で固定され、行数や中身の
+         長さに関わらず表の右端が枠の右端に一致する。
+         罫線は gap:1px＋背景色で描く（セルの二重罫線を避ける） */
+      #table-view .compare{width:100%}
+      .gtable{display:grid;width:100%;gap:1px;background:var(--border);
+        border-bottom:1px solid var(--border)}
+      .gtable-outs{grid-template-columns:minmax(0,1.2fr) minmax(0,3fr)
+        minmax(0,1.45fr) minmax(0,1.45fr) minmax(0,1.45fr) minmax(0,1.45fr)}
+      .gtable-call{grid-template-columns:minmax(0,1.45fr) minmax(0,1.15fr)
+        minmax(0,1.7fr) minmax(0,1.7fr)}
+      .gcell{background:var(--card);display:flex;flex-direction:column;
+        align-items:center;justify-content:center;text-align:center;
+        padding:8px 1px;min-width:0}
+      .ghead{background:var(--muted);font-weight:800;line-height:1.3}
+      .gsub{background:var(--muted-2);font-weight:800;line-height:1.3}
+      .g-span-r{grid-row:span 2}
+      .g-span-c{grid-column:span 2}
+      /* 見出しはアウツ／コール両表で同じ大きさ・余白に統一する */
+      .gtable .ghead{font-size:clamp(11px,3.2vw,15px);padding:9px 2px}
+      .gtable .gsub{font-size:clamp(10px,2.8vw,13px);padding:9px 2px}
+      .g-outs{flex-direction:row;align-items:baseline;background:var(--muted-2);
+        font-size:clamp(20px,6.1vw,32px);font-weight:800;line-height:1.1;
+        font-variant-numeric:tabular-nums;white-space:nowrap}
+      .g-ex{background:var(--muted-2);text-align:left;align-items:stretch;
+        font-weight:700;line-height:1.4;font-size:clamp(10px,2.8vw,13px);
+        padding:0;overflow-wrap:anywhere}
+      /* 代表例テキストはタップでそのハンドの解説へ。控えめな下線＋›で示す */
+      .g-ex-btn{display:flex;align-items:center;justify-content:space-between;gap:2px;
+        width:100%;flex:1 1 auto;text-align:left;border:0;background:transparent;
+        font:inherit;font-weight:700;color:inherit;
+        padding:clamp(7px,1.6vw,10px) clamp(4px,1.6vw,10px)}
+      .g-ex-btn .g-ex-label{text-decoration:underline dotted;
+        text-decoration-color:var(--muted-fg);text-underline-offset:3px}
+      .g-ex-btn .g-ex-chev{flex:0 0 auto;color:var(--muted-fg);font-weight:800}
+      .g-ex-btn:hover .g-ex-label{text-decoration-style:solid;text-decoration-color:var(--fg)}
+      .g-ex-btn:hover .g-ex-chev{color:var(--fg)}
+      .g-ex-btn:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+      .g-ex-plain{display:flex;align-items:center;flex:1 1 auto;
+        padding:clamp(7px,1.6vw,10px) clamp(4px,1.6vw,10px)}
+      /* 代表例の解説画面（早見表内） */
+      .detail-back{display:inline-flex;align-items:center;gap:5px;min-height:34px;
+        border:1px solid var(--border);border-radius:999px;padding:4px 14px 4px 10px;
+        background:var(--card);box-shadow:var(--shadow);color:var(--muted-fg);
+        font-size:12.5px;font-weight:700;margin-top:12px}
+      .detail-back:hover{color:var(--fg);border-color:#a1a1aa}
+      .detail-back:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+      .detail-title{font-size:22px;font-weight:800;line-height:1.35;margin:14px 0 12px}
+      #outs-detail .answer{border-top:0;padding-top:4px}
+      .gtable-outs .ot-num{font-size:clamp(15px,4.5vw,28px);letter-spacing:-.03em}
+      .gtable-outs .ot-num .u{font-size:.53em}
+      /* コール早見表：必要アウツ数セルは「数字＋補足」の構造。
+         相手のベット／必要勝率セルは補足なしで、数字をセル内の縦横中央に置く
+         （上下パディングを等しくし、flex の中央揃えで数字の中心＝セルの中心にする） */
+      .gtable-call .gcell{padding:12px 6px 11px}
+      .gtable-call .g-num-center{padding-top:11.5px;padding-bottom:11.5px}
+      .gtable-call .ghead,.gtable-call .gsub{padding:9px 2px}
+      .g-bet{background:var(--muted-2)}
+      .gtable-call .ot-num{font-size:clamp(20px,6.1vw,32px);line-height:1.1}
+      /* 解説内の完成率／コール上限表も早見表と同じく table 要素ではなく
+         CSSグリッド（.gtable）で組む。table のままだと WebKit系で表が
+         枠の約8割幅で止まり右側に空白ができたため。
+         列配分は旧 table の「見出し列27％＋残り3列等分」を fr で再現する */
+      .gtable-range{grid-template-columns:minmax(0,1.11fr) minmax(0,1fr)
+        minmax(0,1fr) minmax(0,1fr);border-bottom:0}
+      .gtable-range .gcell{padding:10px 4px}
+      .rt-head{background:var(--muted);font-size:15px;font-weight:800;line-height:1.3}
+      .rt-head.current{background:var(--accent);color:var(--accent-fg)}
+      .gtable-range .rt-rowhead{background:var(--muted-2);align-items:flex-start;text-align:left;
+        padding:10px 8px;font-size:13.5px;font-weight:800;line-height:1.4;
+        overflow-wrap:break-word}
+      .rt-rowhead .rt-sub{display:block;font-size:10.5px;font-weight:700;
         color:var(--muted-fg);margin-top:2px}
-      .range-table td.current{box-shadow:inset 0 0 0 2px var(--fg)}
+      .rt-cell.current{box-shadow:inset 0 0 0 2px var(--fg)}
       .rt-num{font-size:clamp(27px,8vw,40px);white-space:nowrap;font-weight:800;line-height:1.12;
         letter-spacing:-.02em;font-variant-numeric:tabular-nums}
       .rt-unit{font-size:.52em;font-weight:800;margin-left:1px}
@@ -154,7 +219,6 @@
       .heat-3{background:var(--heat-3-bg);color:var(--heat-3-fg)}
       .heat-4{background:var(--heat-4-bg);color:var(--heat-4-fg)}
       .heat-5{background:var(--heat-5-bg);color:var(--heat-5-fg)}
-
       /* 早見表タブ：サブタブ（アンダーバー形式）＋一覧表＋逆引き */
       .subtabs-wrap{margin-top:6px}
       .subtabs{display:flex;gap:0;background:transparent;border-radius:0;padding:0;
@@ -166,82 +230,31 @@
       .subtabs .tab[aria-selected="true"]{background:transparent;color:var(--fg);
         box-shadow:none;border-bottom-color:var(--fg)}
       #table-view .compare{margin-top:12px}
-      .section-title{font-size:20px;margin:22px 2px 2px}
-      .section-sub{font-size:12.5px;color:var(--muted-fg);margin:0 2px}
+      /* アウツ早見表の表示切替（基本／全て）：サブタブより控えめな小さなセグメント */
+      .outs-view-row{display:flex;justify-content:flex-end;margin-top:12px}
+      .outs-view{display:inline-flex;gap:2px;background:var(--muted);border-radius:8px;padding:2px}
+      .outs-view-btn{min-height:30px;border:0;border-radius:6px;background:transparent;
+        color:var(--muted-fg);font-size:12.5px;font-weight:700;padding:4px 14px}
+      .outs-view-btn[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+      .outs-view-btn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+      .outs-view-row + #outs-table .compare{margin-top:8px}
       .stat-note{font-size:11.5px;color:var(--muted-fg);padding:10px 14px 12px;line-height:1.55}
-      .outs-table thead th{font-size:13.5px;padding:8px 2px}
-      .outs-table thead th:first-child{width:auto}
-      .outs-table thead .sub-row th{font-size:12.5px;background:var(--muted-2)}
-      .outs-table td{padding:8px 2px}
-      .outs-table th.ot-outs{text-align:center;padding:8px 2px;background:var(--muted-2);
-        font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
-      .ot-unit{font-size:10px;font-weight:800;color:var(--muted-fg);margin-left:1px}
-      .outs-table td.ot-ex{text-align:left;font-size:11.5px;font-weight:700;line-height:1.4;
-        padding:8px 6px;background:var(--muted-2)}
-      .ot-num{font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.02em;
+      /* 早見表の文字サイズは画面幅（vw）に比例させて滑らかに変える。
+         ブレークポイントで一気に跳ねる指定はしない。
+         グリッド表本体のスタイルは .gtable 系（上部）を参照 */
+      .ot-unit{font-size:.4em;font-weight:800;color:var(--muted-fg);margin-left:1px}
+      .ot-num{font-size:clamp(22px,7vw,38px);
+        font-weight:800;line-height:1.15;letter-spacing:-.02em;
         font-variant-numeric:tabular-nums;white-space:nowrap}
-      .ot-num .u{font-size:14px;font-weight:800;margin-left:1px}
-      @media(min-width:620px){
-        .outs-table thead th{font-size:16px}
-        .outs-table thead .sub-row th{font-size:14px}
-        .outs-table th.ot-outs{font-size:36px}
-        .outs-table td.ot-ex{font-size:13.5px;padding:10px 12px}
-        .ot-num{font-size:38px}
-        .ot-num .u{font-size:18px}
-      }
-      @media(max-width:380px){
-        .outs-table thead th{font-size:12px}
-        .outs-table thead .sub-row th{font-size:11px}
-        .outs-table th.ot-outs{font-size:22px}
-        .outs-table td.ot-ex{font-size:10.5px;padding:7px 4px}
-        .ot-num{font-size:22px}
-        .ot-num .u{font-size:12px}
-      }
-      /* アウツ早見表：完成率＋コール上限を1表に（6列） */
-      .combined-table thead th{font-size:12.5px;padding:8px 1px}
-      .combined-table thead .sub-row th{font-size:11px}
-      .combined-table td{padding:8px 1px}
-      .combined-table th.ot-outs{font-size:24px;padding:8px 1px}
-      .combined-table td.ot-ex{font-size:11px;padding:8px 5px}
-      .combined-table .ot-num{font-size:19px;letter-spacing:-.03em}
-      .combined-table .ot-num .u{font-size:11px}
-      @media(min-width:620px){
-        .combined-table thead th{font-size:15px}
-        .combined-table thead .sub-row th{font-size:13px}
-        .combined-table th.ot-outs{font-size:32px}
-        .combined-table td.ot-ex{font-size:13px;padding:10px 10px}
-        .combined-table .ot-num{font-size:30px}
-        .combined-table .ot-num .u{font-size:16px}
-      }
-      @media(max-width:380px){
-        .combined-table thead th{font-size:11px}
-        .combined-table thead .sub-row th{font-size:10px}
-        .combined-table th.ot-outs{font-size:20px}
-        .combined-table td.ot-ex{font-size:10px;padding:7px 4px}
-        .combined-table .ot-num{font-size:17px}
-        .combined-table .ot-num .u{font-size:10px}
-      }
-      .rev-card{background:var(--card);border:1px solid var(--border);border-radius:14px;
-        box-shadow:var(--shadow);padding:14px;margin-top:12px}
-      .rev-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-      .rev-bet{display:flex;align-items:baseline;gap:3px}
-      .rev-bet .num{font-size:36px;font-weight:800;line-height:1;letter-spacing:-.02em;
-        font-variant-numeric:tabular-nums}
-      .rev-bet .unit{font-size:13px;font-weight:800}
-      .rev-need{font-size:13px;color:var(--muted-fg)}
-      .rev-need b{color:var(--fg);font-size:17px;font-variant-numeric:tabular-nums}
-      .rev-cells{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:11px}
-      .rev-cell{border:1px solid var(--border);border-radius:11px;padding:8px 4px 7px;text-align:center}
-      .rev-cell .mark{font-size:23px;line-height:1.15;font-weight:900}
-      .rev-cell .lbl{font-size:11.5px;font-weight:800;line-height:1.35}
-      .rev-cell .sub{font-size:10.5px;color:var(--muted-fg);line-height:1.35;margin-top:1px}
-      .rev-cell.ok{border-color:var(--ok-border);background:var(--ok-bg)}
-      .rev-cell.ok .mark,.rev-cell.ok .lbl{color:var(--ok)}
-      .rev-cell.cond{border-color:var(--cond-border);background:var(--cond-bg)}
-      .rev-cell.cond .mark,.rev-cell.cond .lbl{color:var(--cond)}
-      .rev-cell.no{border-color:var(--no-border);background:var(--no-bg)}
-      .rev-cell.no .mark,.rev-cell.no .lbl{color:var(--no)}
-      @media(max-width:380px){.rev-bet .num{font-size:30px}}
+      .ot-num .u{font-size:.52em;font-weight:800;margin-left:1px}
+      /* 補足は数字の下に小さく中央揃え。2行分の高さを常時確保し、
+         行ごとに高さと数字の位置が変わらないようにする。
+         改行はデータ側の <wbr>（＋の直後など）でのみ起こす */
+      .ct-sub{display:flex;align-items:center;justify-content:center;
+        min-height:2.8em;margin-top:5px;text-align:center;
+        font-size:clamp(10.5px,2.8vw,12.5px);font-weight:700;
+        color:var(--muted-fg);line-height:1.4;line-break:strict}
+      @media(min-width:560px){.ct-sub{min-height:1.4em}}
 
       /* 問題ナビ（戻る／次へ）：画面下部に固定し、解説を見なくても次へ進める。
          2ボタンは同じサイズ（等分）。終了は問題上部に配置する */
@@ -275,22 +288,45 @@
       .explain{margin-top:16px}
       .explain-label{font-size:12px;font-weight:800;color:var(--muted-fg);margin:0 2px}
 
-      /* 問題形式の選択（基本／応用／ランダム） */
-      .format-list{display:grid;gap:8px;margin-bottom:4px}
-      .format-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
-        border:1px solid var(--border);border-radius:12px;background:var(--card);
-        box-shadow:var(--shadow);padding:12px 14px;min-height:58px}
+      /* 問題形式の選択（基本／応用／ランダム）：スクエア形式のブロックを横並びに */
+      .format-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+      .format-card{position:relative;display:flex;flex-direction:column;align-items:center;
+        justify-content:center;gap:clamp(1px,.5vw,6px);width:100%;aspect-ratio:1;text-align:center;
+        border:1px solid var(--border);border-radius:14px;background:var(--card);
+        box-shadow:var(--shadow);padding:clamp(3px,1.2vw,12px) 4px;
+        transition:border-color .12s,background .12s}
       .format-card:hover{border-color:#a1a1aa}
+      .format-card:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
       .format-card[aria-pressed="true"]{border-color:var(--fg);background:var(--muted-2);
         box-shadow:inset 0 0 0 1px var(--fg)}
-      .format-main{flex:1 1 auto;min-width:0}
-      .format-name{font-size:17px;font-weight:800;line-height:1.3}
-      .format-count{font-size:12px;font-weight:800;color:var(--muted-fg);margin-left:7px;
+      /* 形式アイコン：ポーカーのスート（塗りSVG）を背景なしで。
+         スペードは黒、ハート／ダイヤはカードと同じ赤。選択状態は外枠の色で示す */
+      .format-icon{display:flex;align-items:center;justify-content:center;
+        width:clamp(28px,8vw,42px);aspect-ratio:1}
+      .format-icon svg{width:100%;height:100%}
+      .format-icon.suit-spade{color:var(--fg)}
+      .format-icon.suit-red{color:var(--no)}
+      .format-name{font-size:clamp(14.5px,4.2vw,20px);font-weight:800;line-height:1.2}
+      .format-count{font-size:clamp(12px,3.4vw,13px);font-weight:800;color:var(--muted-fg);
+        line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .format-card[aria-pressed="true"] .format-count{color:var(--fg)}
+      /* 途中表示の置き場は、途中の形式があるときだけ全タイルに確保し、
+         タイル間で中身がずれないようにする */
+      .format-slot{display:flex;align-items:center;justify-content:center;
+        min-height:clamp(15px,4.4vw,22px)}
+      .format-status{font-size:10.5px;font-weight:800;color:var(--muted-fg);
+        border:1px solid var(--border);border-radius:999px;padding:1px 7px;background:var(--card);
         font-variant-numeric:tabular-nums;white-space:nowrap}
-      .format-status{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--muted-fg);
-        border:1px solid var(--border);border-radius:999px;padding:3px 9px;background:var(--card);
-        font-variant-numeric:tabular-nums;white-space:nowrap}
-      .format-check{flex:0 0 auto;font-size:16px;font-weight:800;width:22px;text-align:center}
+      /* スタート／振り返りのボタン：問題画面の下部固定バーと同じトンマナで画面下部に固定 */
+      body.bottombar-active main{padding-bottom:118px}
+      body.bottombar-tall main{padding-bottom:176px}
+      .bottom-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:30;
+        width:min(640px,100%);padding:10px 14px;
+        padding-bottom:max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+        background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);
+        border-top:1px solid var(--border)}
+      .bottom-bar .primary{margin-top:0;min-height:52px;border-radius:11px}
+      .bottom-bar .secondary{margin:0 0 8px;min-height:44px;border-radius:11px}
       .secondary{display:block;width:100%;min-height:48px;border:1px solid var(--border);
         border-radius:10px;background:var(--card);box-shadow:var(--shadow);
         font-size:14.5px;font-weight:800;margin-top:8px}
@@ -329,8 +365,8 @@
       .mistake summary:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
       .mistake .rt-num{font-size:clamp(20px,6.2vw,28px)}
       .mistake .outs-count .num{font-size:42px}
-      .mistake .range-table tbody th{font-size:12.5px;padding:9px 6px}
-      .mistake .range-table thead th{font-size:13.5px}
+      .mistake .gtable-range .rt-rowhead{font-size:12.5px;padding:9px 6px}
+      .mistake .rt-head{font-size:13.5px}
       .review-correct-label{font-size:12px;font-weight:800;color:var(--muted-fg);margin:16px 0 8px}
       .note{font-size:11.5px;color:var(--muted-fg);border-top:1px solid var(--border);
         padding-top:10px;margin-top:16px}
@@ -381,11 +417,17 @@
           </div>
         </div>
         <div id="sub-outs" role="tabpanel">
+          <div class="outs-view-row" id="outs-view-row">
+            <div class="outs-view" role="group" aria-label="アウツ早見表の表示">
+              <button type="button" class="outs-view-btn" data-outs-view="basic" aria-pressed="true">基本</button>
+              <button type="button" class="outs-view-btn" data-outs-view="all" aria-pressed="false">全て</button>
+            </div>
+          </div>
           <div id="outs-table"></div>
+          <div id="outs-detail" hidden></div>
         </div>
         <div id="sub-call" role="tabpanel" hidden>
-          <p class="section-sub" style="margin-top:12px">相手のベットから逆引きします。ターンで残り1枚を見る場合に必要なアウツ数です。○コールOK　△条件付き　×フォールド</p>
-          <div id="rev-rows"></div>
+          <div id="call-table"></div>
         </div>
       </div>
 
@@ -641,7 +683,7 @@
         label:SUITS[f] + "9枚 ＋ A×3枚 ＋ K×3枚（トップペア）" };
     }
 
-    /* 全18パターン：基本9問（単一ドロー・基本形）／応用9問（コンボ系）／ランダムは全18から10問 */
+    /* 全18パターン：基本9問（単一ドロー・基本形）／応用9問（コンボ系）／ランダムは全18から5問 */
     var BUILDERS = [
       { fn:scPocket, name:"ポケットペアのセット狙い", group:"basic" },
       { fn:scOver1, name:"1オーバー", group:"basic" },
@@ -722,20 +764,20 @@
         '<span class="r">' + rankLabel(c.r) + '</span><span class="s">' + SUITS[c.s] + '</span></div>';
     }
     function numCell(value, cap, current, steps){
-      return '<td class="' + heatClass(value, steps) + (current ? " current" : "") + '">' +
+      return '<div class="gcell rt-cell ' + heatClass(value, steps) + (current ? " current" : "") + '" role="cell">' +
         '<div class="rt-num">' + value + '<span class="rt-unit">%</span></div>' +
-        '<div class="rt-cap">' + cap + '</div></td>';
+        '<div class="rt-cap">' + cap + '</div></div>';
     }
     function emptyCell(current){
-      return '<td class="heat-0' + (current ? " current" : "") + '"><div class="rt-empty">—</div></td>';
+      return '<div class="gcell rt-cell heat-0' + (current ? " current" : "") + '" role="cell"><div class="rt-empty">—</div></div>';
     }
     function answerHTML(q, verdictHTML, footerHTML){
       /* 正誤＋内訳＋アウツ数の下に、解説（実カード・完成率・コール上限）を常に表示する */
       var st = stats(q.expected);
       var flopLimitCell = st.flopOver
-        ? '<td class="heat-5 current">' +
+        ? '<div class="gcell rt-cell heat-5 current" role="cell">' +
           '<div class="rt-num">300<span class="rt-unit">＋%</span></div>' +
-          '<div class="rt-cap">2枚見られる場合</div></td>'
+          '<div class="rt-cap">2枚見られる場合</div></div>'
         : numCell(st.flopLimit, "2枚見られる場合", true, [15,30,60,100]);
       var memory = q.expected + "アウツ → 完成率はターン " + st.nextFromFlop + "%・リバー " + st.byRiver +
         "%、コール上限はフロップ " + st.flopLabel + "／ターン " + st.turnLimit + "%";
@@ -746,20 +788,20 @@
         '<p class="memory">' + memory + '</p>' +
         (q.note ? '<p class="answer-note">' + q.note + '</p>' : "") +
         '<section class="compare" aria-label="完成率とコール上限">' +
-        '<table class="range-table"><thead><tr><th scope="col"></th>' +
-          '<th scope="col" class="current">フロップ</th>' +
-          '<th scope="col">ターン</th>' +
-          '<th scope="col">リバー</th></tr></thead><tbody>' +
-        '<tr><th scope="row">完成率</th>' +
+        '<div class="gtable gtable-range" role="table">' +
+          '<div class="gcell rt-head" role="columnheader"></div>' +
+          '<div class="gcell rt-head current" role="columnheader">フロップ</div>' +
+          '<div class="gcell rt-head" role="columnheader">ターン</div>' +
+          '<div class="gcell rt-head" role="columnheader">リバー</div>' +
+          '<div class="gcell rt-rowhead" role="rowheader">完成率</div>' +
           emptyCell(true) +
           numCell(st.nextFromFlop, "次の1枚で完成", false, [10,18,28,40]) +
           numCell(st.byRiver, "ターン＋リバーの2枚", false, [10,18,28,40]) +
-        '</tr>' +
-        '<tr><th scope="row">コール上限<span class="rt-sub">ポット比</span></th>' +
+          '<div class="gcell rt-rowhead" role="rowheader">コール上限<span class="rt-sub">ポット比</span></div>' +
           flopLimitCell +
           numCell(st.turnLimit, "残り1枚だけ見る場合", false, [15,30,60,100]) +
           emptyCell(false) +
-        '</tr></tbody></table></section></div>';
+        '</div></section></div>';
       return '<div class="answer">' +
         verdictHTML +
         '<div class="answer-head"><div>' +
@@ -781,90 +823,186 @@
       5:"ワンペア＋1オーバー", 4:"ガットショット",
       3:"1オーバー", 2:"ポケットペアのセット狙い", 1:"特定の1枚だけ"
     };
-    var REVERSE = [
-      { bet:33, need:20, cells:[
-        ["ok","○","9アウツ以上","フラドロでちょうど"],
-        ["cond","△","8アウツ","OESDは17%・少し不足"],
-        ["no","×","7アウツ以下",""]] },
-      { bet:50, need:25, cells:[
-        ["ok","○","12アウツ以上","フラドロ＋ガットで26%"],
-        ["cond","△","9アウツ","フラドロは20%・不足分はインプライド頼み"],
-        ["no","×","8アウツ以下",""]] },
-      { bet:75, need:30, cells:[
-        ["ok","○","15アウツ級","フラドロ＋OESDで33%"],
-        ["cond","△","12アウツ","26%・インプライド込みで条件付き"],
-        ["no","×","9アウツ以下",""]] },
-      { bet:100, need:33, cells:[
-        ["cond","△","15アウツでも僅かに不足","33%・インプライド込みで条件付き"],
-        ["no","×","12アウツ以下","ドローだけでは不足"]] },
-      { bet:150, need:38, cells:[
-        ["no","×","15アウツでも不足","33%・ドローだけでは不足"],
-        ["no","×","メイドハンドの強さで判断",""]] }
+    /* 代表例タップ → そのハンドの解説。出題パターンと対応する代表例のみ
+       （1枚「特定の1枚だけ」は対応パターンがないためタップ不可） */
+    var OUT_DETAIL_BUILDERS = {
+      15:scFlushOesd, 14:scPairFlush, 13:scPairOesd, 12:scFlushGut,
+      11:scOesdOver, 10:scGutOver2, 9:scFlush, 8:scOesd,
+      7:scGutOver, 6:scOver2, 5:scPairImprove, 4:scGut,
+      3:scOver1, 2:scPocket
+    };
+    /* コール早見表：行＝相手のベット、列＝必要勝率／必要アウツ数（フロップ＝2枚見られる場合、ターン＝残り1枚）。
+       フロップの必要アウツ数は完成率（2枚）が必要勝率以上になる最小枚数。
+       補足は代表例のみ。改行位置は <wbr> で指定し、不自然な位置で折り返さない */
+    var CALL_ROWS = [
+      { bet:33, need:20, flop:5, flopEx:"ワンペア＋<wbr>1オーバー",
+        turn:9, turnSuffix:"枚以上", turnEx:"フラッシュドロー" },
+      { bet:50, need:25, flop:7, flopEx:"ガットショット＋<wbr>1オーバー",
+        turn:12, turnSuffix:"枚以上", turnEx:"フラドロ＋<wbr>ガットショット" },
+      { bet:75, need:30, flop:8, flopEx:"オープンエンド",
+        turn:15, turnSuffix:"枚級", turnEx:"フラドロ＋<wbr>オープンエンド" },
+      { bet:100, need:33, flop:9, flopEx:"フラッシュドロー",
+        turn:15, turnSuffix:"枚でも不足", turnEx:"インプライド込み" },
+      { bet:150, need:38, flop:10, flopEx:"ガットショット＋<wbr>2オーバー",
+        turn:15, turnSuffix:"枚でも不足", turnEx:"メイドハンド判断" }
     ];
-    function otNumCell(value, steps){
-      return '<td class="' + heatClass(value, steps) + '">' +
-        '<div class="ot-num">' + value + '<span class="u">%</span></div></td>';
+    function otNumCell(value){
+      /* 早見表の数値セルは色なし（白基調・数字のみ）。
+         表はCSSグリッド（div）で組み、枠幅100%に確実に広げる */
+      return '<div class="gcell" role="cell"><div class="ot-num">' + value +
+        '<span class="u">%</span></div></div>';
     }
-    function outsTableHTML(){
+    /* 基本は覚えるべき5パターンのみ、全ては1〜15枚の全行 */
+    var OUTS_BASIC = [9, 8, 6, 5, 4];
+    function outsTableHTML(view){
+      var list = view === "all"
+        ? [15,14,13,12,11,10,9,8,7,6,5,4,3,2,1]
+        : OUTS_BASIC;
       var rows = "";
-      for (var outs = 15; outs >= 1; outs--){
+      for (var i = 0; i < list.length; i++){
+        var outs = list[i];
         var st = stats(outs);
         var flopCell = st.flopOver
-          ? '<td class="heat-5"><div class="ot-num">300<span class="u">＋%</span></div></td>'
-          : otNumCell(st.flopLimit, [15,30,60,100]);
-        rows += '<tr>' +
-          '<th scope="row" class="ot-outs">' + outs + '<span class="ot-unit">枚</span></th>' +
-          '<td class="ot-ex">' + OUT_EXAMPLES[outs] + '</td>' +
-          otNumCell(st.nextFromFlop, [10,18,28,40]) +
-          otNumCell(st.byRiver, [10,18,28,40]) +
+          ? '<div class="gcell" role="cell"><div class="ot-num">300<span class="u">＋%</span></div></div>'
+          : otNumCell(st.flopLimit);
+        var exCell = OUT_DETAIL_BUILDERS[outs]
+          ? '<button type="button" class="g-ex-btn" data-outs="' + outs +
+              '" aria-label="' + OUT_EXAMPLES[outs] + 'の解説を見る">' +
+              '<span class="g-ex-label">' + OUT_EXAMPLES[outs] + '</span>' +
+              '<span class="g-ex-chev" aria-hidden="true">›</span></button>'
+          : '<span class="g-ex-plain">' + OUT_EXAMPLES[outs] + '</span>';
+        rows +=
+          '<div class="gcell g-outs" role="rowheader">' + outs +
+            '<span class="ot-unit">枚</span></div>' +
+          '<div class="gcell g-ex" role="cell">' + exCell + '</div>' +
+          otNumCell(st.nextFromFlop) +
+          otNumCell(st.byRiver) +
           flopCell +
-          otNumCell(st.turnLimit, [15,30,60,100]) +
-        '</tr>';
+          otNumCell(st.turnLimit);
       }
       return '<section class="compare" aria-label="アウツ数ごとの完成率とコール上限">' +
-        '<table class="range-table outs-table combined-table">' +
-          '<colgroup><col style="width:12%"><col style="width:26%">' +
-          '<col style="width:15.5%"><col style="width:15.5%">' +
-          '<col style="width:15.5%"><col style="width:15.5%"></colgroup>' +
-          '<thead>' +
-            '<tr><th scope="col" rowspan="2">アウツ</th>' +
-            '<th scope="col" rowspan="2">代表例</th>' +
-            '<th scope="col" colspan="2">完成率</th>' +
-            '<th scope="col" colspan="2">コール上限</th></tr>' +
-            '<tr class="sub-row">' +
-              '<th scope="col">ターン</th><th scope="col">リバー</th>' +
-              '<th scope="col">フロップ</th><th scope="col">ターン</th>' +
-            '</tr>' +
-          '</thead><tbody>' + rows + '</tbody></table>' +
+        '<div class="gtable gtable-outs" role="table">' +
+          '<div class="gcell ghead g-span-r" role="columnheader">アウツ</div>' +
+          '<div class="gcell ghead g-span-r" role="columnheader">代表例</div>' +
+          '<div class="gcell ghead g-span-c" role="columnheader">完成率</div>' +
+          '<div class="gcell ghead g-span-c" role="columnheader">コール上限</div>' +
+          '<div class="gcell gsub" role="columnheader">ターン</div>' +
+          '<div class="gcell gsub" role="columnheader">リバー</div>' +
+          '<div class="gcell gsub" role="columnheader">フロップ</div>' +
+          '<div class="gcell gsub" role="columnheader">ターン</div>' +
+          rows +
+        '</div>' +
         '<div class="stat-note">' +
+          "代表例をタップすると、そのハンドの解説が見られます。" +
           "完成率はフロップから見た確率です（ターン＝次の1枚、リバー＝ターン＋リバーの2枚）。" +
           "コール上限はポット比で、フロップは2枚見られる場合（オールイン等）、ターンは残り1枚だけを見る場合の上限です。" +
         '</div>' +
       '</section>';
     }
-    document.getElementById("outs-table").innerHTML = outsTableHTML();
-    document.getElementById("rev-rows").innerHTML = REVERSE.map(function(r){
-      var cells = r.cells.map(function(c){
-        return '<div class="rev-cell ' + c[0] + '">' +
-          '<div class="mark">' + c[1] + '</div>' +
-          '<div class="lbl">' + c[2] + '</div>' +
-          (c[3] ? '<div class="sub">' + c[3] + '</div>' : "") +
-        '</div>';
-      }).join("");
-      return '<article class="rev-card">' +
-        '<div class="rev-head">' +
-          '<div class="rev-bet"><span class="unit">相手のベット</span><span class="num">' + r.bet + '%</span></div>' +
-          '<div class="rev-need">必要勝率 <b>' + r.need + '%</b></div>' +
+    var outsView = "basic";
+    function renderOutsTable(){
+      document.getElementById("outs-table").innerHTML = outsTableHTML(outsView);
+      document.querySelectorAll(".outs-view-btn").forEach(function(b){
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-outs-view") === outsView));
+      });
+    }
+    document.querySelectorAll(".outs-view-btn").forEach(function(b){
+      b.addEventListener("click", function(){
+        outsView = b.getAttribute("data-outs-view");
+        renderOutsTable();
+      });
+    });
+    renderOutsTable();
+    /* 代表例の解説画面：表を隠して表示し、戻ると基本／全ての選択とスクロール位置を保持する */
+    var outsTableEl = document.getElementById("outs-table");
+    var outsDetailEl = document.getElementById("outs-detail");
+    var outsViewRowEl = document.getElementById("outs-view-row");
+    var outsScrollY = 0;
+    function openOutsDetail(outs){
+      var fn = OUT_DETAIL_BUILDERS[outs];
+      if (!fn) return;
+      var q = makeQuestionFrom({ fn: fn });
+      outsScrollY = window.scrollY;
+      outsDetailEl.innerHTML =
+        '<button type="button" class="detail-back" id="detail-back">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+          'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>アウツ早見表に戻る</button>' +
+        '<h2 class="detail-title">' + OUT_EXAMPLES[outs] + '</h2>' +
+        '<div class="felt">' +
+          '<div><div class="gl">手札</div><div class="pcards">' +
+            q.hand.map(function(c){ return cardHTML(c); }).join("") + '</div></div>' +
+          '<div><div class="gl">ボード</div><div class="pcards">' +
+            q.board.map(function(c){ return cardHTML(c); }).join("") + '</div></div>' +
         '</div>' +
-        '<div class="rev-cells" style="grid-template-columns:repeat(' + r.cells.length + ',1fr)">' + cells + '</div>' +
-      '</article>';
-    }).join("");
+        answerHTML(q, "", "");
+      outsViewRowEl.hidden = true;
+      outsTableEl.hidden = true;
+      outsDetailEl.hidden = false;
+      window.scrollTo({ top: 0 });
+    }
+    function closeOutsDetail(){
+      outsDetailEl.hidden = true;
+      outsDetailEl.innerHTML = "";
+      outsViewRowEl.hidden = false;
+      outsTableEl.hidden = false;
+      window.scrollTo(0, outsScrollY);
+    }
+    outsTableEl.addEventListener("click", function(ev){
+      var btn = ev.target.closest(".g-ex-btn");
+      if (btn) openOutsDetail(Number(btn.getAttribute("data-outs")));
+    });
+    outsDetailEl.addEventListener("click", function(ev){
+      if (ev.target.closest("#detail-back")) closeOutsDetail();
+    });
+    document.getElementById("call-table").innerHTML =
+      '<section class="compare" aria-label="相手のベットごとの必要勝率と必要アウツ数">' +
+      '<div class="gtable gtable-call" role="table">' +
+        '<div class="gcell ghead g-span-r" role="columnheader">相手のベット</div>' +
+        '<div class="gcell ghead g-span-r" role="columnheader">必要勝率</div>' +
+        '<div class="gcell ghead g-span-c" role="columnheader">必要アウツ数</div>' +
+        '<div class="gcell gsub" role="columnheader">フロップ</div>' +
+        '<div class="gcell gsub" role="columnheader">ターン</div>' +
+        CALL_ROWS.map(function(r){
+          /* 相手のベット／必要勝率は補足なしで数字をセル内の縦横中央に配置。
+             必要アウツ数は「数字＋補足」の構造 */
+          return '<div class="gcell g-bet g-num-center" role="rowheader">' +
+              '<div class="ot-num">' + r.bet + '<span class="u">%</span></div></div>' +
+            '<div class="gcell g-num-center" role="cell">' +
+              '<div class="ot-num">' + r.need + '<span class="u">%</span></div></div>' +
+            '<div class="gcell" role="cell">' +
+              '<div class="ot-num">' + r.flop + '<span class="u">枚以上</span></div>' +
+              '<div class="ct-sub"><span>' + r.flopEx + '</span></div></div>' +
+            '<div class="gcell" role="cell">' +
+              '<div class="ot-num">' + r.turn + '<span class="u">' + r.turnSuffix + '</span></div>' +
+              '<div class="ct-sub"><span>' + r.turnEx + '</span></div></div>';
+        }).join("") +
+        '</div>' +
+        '<div class="stat-note">' +
+          "相手のベットと必要勝率はポット比です。フロップの必要アウツ数はターン・リバーの2枚を見られる場合（オールイン等）、" +
+          "ターンは残り1枚だけを見る場合の目安です。通常のコールで保証されるのは次の1枚だけなので、" +
+          "追加のベットを払う場合はそのストリートの必要アウツ数で判断し直してください。" +
+        '</div>' +
+      '</section>';
 
     /* ---- state / rendering：スタート（形式選択）→ 問題（戻る／次へ）→ 振り返り → スタート ---- */
+    function formatIcon(suitClass, path){
+      return '<span class="format-icon ' + suitClass + '" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.1" ' +
+        'stroke-linejoin="round">' + path + '</svg></span>';
+    }
     var FORMATS = [
-      { id:"basic", label:"基本" },
-      { id:"advanced", label:"応用" },
-      { id:"random", label:"ランダム" }
+      /* 基本＝スペード／応用＝ハート／ランダム＝ダイヤ */
+      { id:"basic", label:"基本", icon:formatIcon("suit-spade",
+          '<path d="M12 2.6c-2.9 4.7-7.8 8-7.8 11.4a4.4 4.4 0 0 0 6.9 3.6' +
+          'c-.3 1.4-1 2.6-2.1 3.6h6c-1.1-1-1.8-2.2-2.1-3.6' +
+          'a4.4 4.4 0 0 0 6.9-3.6C19.8 10.6 14.9 7.3 12 2.6z"/>') },
+      { id:"advanced", label:"応用", icon:formatIcon("suit-red",
+          '<path d="M12 20.6C6.5 16.9 3.2 13.6 3.2 10 3.2 7.3 5.2 5.2 7.7 5.2' +
+          'c1.7 0 3.3.9 4.3 2.3 1-1.4 2.6-2.3 4.3-2.3 2.5 0 4.5 2.1 4.5 4.8' +
+          '0 3.6-3.3 6.9-8.8 10.6z"/>') },
+      { id:"random", label:"ランダム", icon:formatIcon("suit-red",
+          '<path d="M12 2.8 18.4 12 12 21.2 5.6 12z"/>') }
     ];
     var mode = "choice";
     var trainingMode = "choice";
@@ -896,14 +1034,16 @@
       quizView.hidden = view !== quizView;
       reviewView.hidden = view !== reviewView;
       document.body.classList.toggle("quiz-active", view === quizView);
+      document.body.classList.toggle("bottombar-active", view !== quizView);
+      document.body.classList.remove("bottombar-tall");
     }
     function entry(){ return deck[deckIdx]; }
     function buildersForFormat(f){
-      if (f === "random") return shuffle(BUILDERS).slice(0, 10);
+      if (f === "random") return shuffle(BUILDERS).slice(0, 5);
       return BUILDERS.filter(function(b){ return b.group === f; });
     }
     function formatCount(f){
-      return f === "random" ? 10 : BUILDERS.filter(function(b){ return b.group === f; }).length;
+      return f === "random" ? 5 : BUILDERS.filter(function(b){ return b.group === f; }).length;
     }
     function formatLabel(f){
       for (var i = 0; i < FORMATS.length; i++) if (FORMATS[i].id === f) return FORMATS[i].label;
@@ -949,26 +1089,34 @@
       phase = "start";
       current = null;
       var resumable = deckIncomplete(deck);
+      var anyResumable = FORMATS.some(function(f){
+        return deckIncomplete(comboInfo(f.id).deck);
+      });
       startView.innerHTML =
         '<div class="format-list" role="group" aria-label="問題形式">' + FORMATS.map(function(f){
           var info = comboInfo(f.id);
           var infoResumable = deckIncomplete(info.deck);
           var status = infoResumable
             ? '<span class="format-status">途中 ' + (info.deckIdx + 1) + '/' + info.deck.length + '</span>'
-            : (f.id === format ? '<span class="format-check" aria-hidden="true">✓</span>' : "");
+            : "";
           return '<button type="button" class="format-card" data-format="' + f.id +
             '" aria-pressed="' + (f.id === format) + '">' +
-            '<span class="format-main"><span class="format-name">' + f.label + '</span>' +
-            '<span class="format-count">' + formatCount(f.id) + '問</span></span>' + status + '</button>';
+            f.icon +
+            '<span class="format-name">' + f.label + '</span>' +
+            '<span class="format-count">' + formatCount(f.id) + '問</span>' +
+            (anyResumable ? '<span class="format-slot">' + status + '</span>' : "") +
+            '</button>';
         }).join("") + '</div>' +
+        '<div class="bottom-bar">' +
+        (resumable
+          ? '<button type="button" class="secondary" id="restart-btn">最初からやり直す</button>'
+          : "") +
         '<button type="button" class="primary" id="start-btn">' +
           (resumable
             ? "続きからスタート（" + (deckIdx + 1) + "/" + deck.length + "問目）"
-            : "スタート") + '</button>' +
-        (resumable
-          ? '<button type="button" class="secondary" id="restart-btn">最初からやり直す</button>'
-          : "");
+            : "スタート") + '</button></div>';
       showOnly(startView);
+      document.body.classList.toggle("bottombar-tall", resumable);
     }
     function startCycle(restart){
       if (!restart && deckIncomplete(deck)){
@@ -1131,7 +1279,8 @@
             }).join("") + '</div>';
         }
       }
-      html += '<button type="button" class="primary" id="back-start-btn">スタート画面に戻る</button>';
+      html += '<div class="bottom-bar">' +
+        '<button type="button" class="primary" id="back-start-btn">スタート画面に戻る</button></div>';
       reviewView.innerHTML = html;
       showOnly(reviewView);
       window.scrollTo({ top: 0 });
@@ -1201,6 +1350,7 @@
         });
         if (next === "table"){
           mode = "table";
+          document.body.classList.remove("quiz-active", "bottombar-active", "bottombar-tall");
           document.getElementById("qcard").hidden = true;
           document.getElementById("table-view").hidden = false;
           window.scrollTo({ top: 0 });
@@ -1213,6 +1363,8 @@
           saveState();
           restoreMode(next);
           window.scrollTo({ top: 0 });
+        } else {
+          renderPhase();
         }
       });
     });
