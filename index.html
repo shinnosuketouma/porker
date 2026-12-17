@@ -6,15 +6,15 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>ポーカープロへの道</title>
-    <meta name="description" content="ポーカーが上手くなるための情報をまとめたサイト。プリフロップレンジ早見表、ポストフロップアクション早見表、アウツ計算トレーニングへの入口。" />
+    <meta name="description" content="ポーカーが上手くなるための極意を、場面ごとに。学習（早見表）とトレーニングへの入口。" />
     <meta property="og:title" content="ポーカープロへの道" />
-    <meta property="og:description" content="ポーカーが上手くなるための情報をまとめたサイト。プリフロップレンジ早見表、ポストフロップアクション早見表、アウツ計算トレーニングへの入口。" />
+    <meta property="og:description" content="ポーカーが上手くなるための極意を、場面ごとに。学習（早見表）とトレーニングへの入口。" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://shinnosuketouma.github.io/porker/" />
     <meta property="og:site_name" content="ポーカープロへの道" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="ポーカープロへの道" />
-    <meta name="twitter:description" content="ポーカーが上手くなるための情報をまとめたサイト。プリフロップレンジ早見表、ポストフロップアクション早見表、アウツ計算トレーニングへの入口。" />
+    <meta name="twitter:description" content="ポーカーが上手くなるための極意を、場面ごとに。学習（早見表）とトレーニングへの入口。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -39,7 +39,7 @@
       body{margin:0;background:var(--bg);color:var(--fg);
         font-family:"Inter","Noto Sans JP",-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;
         font-size:15px;line-height:1.55}
-      main{max-width:880px;margin:0 auto;padding:28px 16px 40px}
+      main{max-width:880px;margin:0 auto;padding:28px 14px 40px}
       @media(max-width:560px){main{padding:20px 14px 32px}}
 
       /* header */
@@ -47,9 +47,22 @@
       @media(max-width:560px){h1{font-size:25px}}
       .lead{margin:0;color:var(--muted-fg);font-size:14px;max-width:36em}
 
+      /* tabs: 学習 / トレーニング（他サイトと同じ tabbar UI） */
+      .tabbar{position:sticky;top:0;z-index:20;margin:14px -14px 0;padding:10px 14px 8px;
+        background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);
+        border-bottom:1px solid var(--border)}
+      .tabs{display:flex;gap:2px;background:var(--muted);border-radius:10px;padding:3px}
+      .tab{flex:1 1 0;min-width:0;min-height:40px;border:0;border-radius:7px;
+        background:transparent;color:var(--muted-fg);font:inherit;font-size:13px;font-weight:600;
+        padding:6px 2px;white-space:nowrap;cursor:pointer;transition:background .12s,color .12s}
+      .tab[aria-selected="true"]{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+      .tab:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+      @media (prefers-reduced-motion:reduce){.tab{transition:none}}
+      .panel[hidden]{display:none}
+
       /* card grid — add a new .entry card here to extend the list */
       .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));
-        gap:14px;margin-top:24px}
+        gap:14px;margin-top:16px}
       .entry{display:flex;flex-direction:column;background:var(--card);
         border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);
         padding:18px;text-decoration:none;color:inherit;
@@ -84,12 +97,24 @@
         .cards{gap:9px}.pcard{width:34px;height:48px;font-size:14px}.pcard small{font-size:11px}
       }
 
+      /* training visuals */
+      .outs-num{display:flex;flex-direction:column;align-items:center;line-height:1}
+      .outs-num b{font-size:44px;font-weight:800;letter-spacing:-.02em}
+      .outs-num small{font-size:12px;font-weight:800;color:var(--muted-fg);margin-top:4px}
+      .judge{display:flex;flex-direction:column;align-items:center;gap:12px}
+      .judge .bet{font-size:13px;font-weight:800;color:var(--muted-fg)}
+      .judge .bet b{color:var(--fg);font-size:20px}
+      .judge .choices{display:flex;gap:8px}
+      .judge .choices span{display:flex;align-items:center;justify-content:center;
+        min-width:96px;min-height:40px;padding:0 16px;border-radius:9px;
+        font-size:14px;font-weight:800}
+      .judge .call{background:var(--call-bg);color:var(--call);border:1px solid var(--call)}
+      .judge .fold{background:var(--fold-bg);color:var(--fold);border:1px solid var(--fold)}
+      @media(max-width:380px){.judge .choices span{min-width:82px}}
+
       .cat{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted-fg);margin:0 0 4px}
       .entry h2{font-size:19px;line-height:1.35;font-weight:800;margin:0 0 6px}
       .desc{margin:0;color:var(--muted-fg);font-size:13.5px}
-      .tags{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;padding:0;list-style:none}
-      .tags li{font-size:11.5px;font-weight:600;color:var(--muted-fg);
-        border:1px solid var(--border);border-radius:999px;padding:2px 9px;background:var(--muted-2)}
       .open{margin-top:auto;padding-top:18px}
       .open span{display:flex;align-items:center;justify-content:center;gap:6px;
         min-height:44px;border-radius:9px;background:var(--accent);color:var(--accent-fg);
@@ -104,9 +129,19 @@
       <h1>ポーカープロへの道</h1>
       <p class="lead">ポーカーが上手くなるための情報をまとめたサイト</p>
 
+      <div class="tabbar">
+        <div class="tabs" role="tablist" aria-label="学習とトレーニング">
+          <button class="tab" type="button" role="tab" id="tab-learn"
+            aria-selected="true" aria-controls="panel-learn">学習</button>
+          <button class="tab" type="button" role="tab" id="tab-training"
+            aria-selected="false" aria-controls="panel-training" tabindex="-1">トレーニング</button>
+        </div>
+      </div>
+
+      <section class="panel" id="panel-learn" role="tabpanel" aria-labelledby="tab-learn">
       <div class="grid">
         <!-- 新しい項目を追加するときは、この .entry カードを1枚複製して
-             href・見出し・説明・タグを差し替える -->
+             href・見出し・説明を差し替える -->
         <a class="entry" href="preflop/">
           <div class="visual" aria-hidden="true">
             <div class="range" id="rangeGrid"></div>
@@ -114,12 +149,7 @@
           <p class="cat">プリフロップ</p>
           <h2>プリフロップレンジ早見表</h2>
           <p class="desc">6maxのオープンレンジ・3bet・BBディフェンスをポジション別に一目で確認</p>
-          <ul class="tags">
-            <li>オープンレンジ</li>
-            <li>3bet</li>
-            <li>BBディフェンス</li>
-          </ul>
-          <div class="open"><span>プリフロップを開く <span class="arrow" aria-hidden="true">→</span></span></div>
+          <div class="open"><span>開く <span class="arrow" aria-hidden="true">→</span></span></div>
         </a>
 
         <a class="entry" href="postflop/">
@@ -140,42 +170,70 @@
           <p class="cat">ポストフロップ</p>
           <h2>ポストフロップアクション早見表</h2>
           <p class="desc">自分のハンドとボードの関係から、フロップ→ターン→リバーの打ち方を確認</p>
-          <ul class="tags">
-            <li>勝率・アウツ</li>
-            <li>コール上限</li>
-            <li>ベットサイズ</li>
-          </ul>
-          <div class="open"><span>ポストフロップを開く <span class="arrow" aria-hidden="true">→</span></span></div>
+          <div class="open"><span>開く <span class="arrow" aria-hidden="true">→</span></span></div>
         </a>
+      </div>
+      </section>
 
+      <section class="panel" id="panel-training" role="tabpanel" aria-labelledby="tab-training" hidden>
+      <div class="grid">
         <a class="entry" href="training/outs/">
           <div class="visual" aria-hidden="true">
             <div class="cards">
               <div class="hand">
                 <div class="pcard red">A<small>♥</small></div>
-                <div class="pcard red">5<small>♥</small></div>
+                <div class="pcard red">K<small>♥</small></div>
               </div>
               <div class="sep"></div>
-              <div class="board">
-                <div class="pcard">?</div>
-                <div class="pcard">?</div>
-                <div class="pcard">?</div>
-              </div>
+              <div class="outs-num"><b>9</b><small>アウツ</small></div>
             </div>
           </div>
-          <p class="cat">トレーニング</p>
+          <p class="cat">ドロー</p>
           <h2>アウツ計算トレーニング</h2>
-          <p class="desc">手札とボードからアウツ数を数え、完成率とコール上限を瞬時に思い浮かべる練習</p>
-          <ul class="tags">
-            <li>4択モード</li>
-            <li>暗記モード</li>
-            <li>早見表</li>
-          </ul>
-          <div class="open"><span>アウツ計算トレーニングを開く <span class="arrow" aria-hidden="true">→</span></span></div>
+          <p class="desc">ドローのアウツ数・完成率・コール上限を、4択と暗記で体に覚えさせる</p>
+          <div class="open"><span>開く <span class="arrow" aria-hidden="true">→</span></span></div>
+        </a>
+
+        <a class="entry" href="training/call/">
+          <div class="visual" aria-hidden="true">
+            <div class="judge">
+              <p class="bet" style="margin:0">相手のベット <b>75</b></p>
+              <div class="choices"><span class="call">コール</span><span class="fold">フォールド</span></div>
+            </div>
+          </div>
+          <p class="cat">期待値</p>
+          <h2>コール判定トレーニング</h2>
+          <p class="desc">手札とボードと相手のベットから、コールして期待値がプラスになるかを判定する練習</p>
+          <div class="open"><span>開く <span class="arrow" aria-hidden="true">→</span></span></div>
         </a>
       </div>
+      </section>
     </main>
 
+    <script>
+      // 学習 / トレーニング tabs (#training でトレーニングを開く)
+      (function () {
+        var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+        function select(tab, focus) {
+          tabs.forEach(function (t) {
+            var on = t === tab;
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+            t.tabIndex = on ? 0 : -1;
+            document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+          });
+          if (focus) tab.focus();
+        }
+        tabs.forEach(function (tab, i) {
+          tab.addEventListener('click', function () { select(tab, false); });
+          tab.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+            select(next, true);
+          });
+        });
+        if (location.hash === '#training') select(tabs[1], false);
+      })();
+    </script>
     <script>
       // 13x13 range-grid visual: pairs on the diagonal, suited above, offsuit below.
       // Colouring approximates a typical opening range (raise / marginal / fold).
