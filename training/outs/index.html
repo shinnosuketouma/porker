@@ -288,7 +288,16 @@
       .explain{margin-top:16px}
       .explain-label{font-size:12px;font-weight:800;color:var(--muted-fg);margin:0 2px}
 
-      /* 問題形式の選択（基本／応用／ランダム）：スクエア形式のブロックを横並びに */
+      /* スタート画面の設定：コール判定トレーニングと同じ並び・見た目。
+         モード（4択／暗記）はセグメント、問題形式（基本／応用／ランダム）はスクエア形式のブロック */
+      .setting-label{font-size:12px;font-weight:800;color:var(--muted-fg);margin:20px 0 8px}
+      .setting-label:first-child{margin-top:2px}
+      .segment{display:flex;gap:2px;background:var(--muted);border-radius:10px;padding:3px}
+      .segment-btn{flex:1 1 0;min-width:0;min-height:44px;border:0;border-radius:7px;
+        background:transparent;color:var(--muted-fg);font-size:14px;font-weight:700;
+        padding:6px 2px;white-space:nowrap;transition:background .12s,color .12s}
+      .segment-btn[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+      .segment-btn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
       .format-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
       .format-card{position:relative;display:flex;flex-direction:column;align-items:center;
         justify-content:center;gap:clamp(1px,.5vw,6px);width:100%;aspect-ratio:1;text-align:center;
@@ -376,10 +385,9 @@
   <body>
     <main>
       <div class="tabbar">
-        <div class="tabs" role="tablist" aria-label="モード">
-          <button type="button" class="tab" role="tab" data-mode="choice" aria-selected="true">4択モード</button>
-          <button type="button" class="tab" role="tab" data-mode="flash" aria-selected="false">暗記モード</button>
-          <button type="button" class="tab" role="tab" data-mode="table" aria-selected="false" style="flex:.8 1 0">早見表</button>
+        <div class="tabs" role="tablist" aria-label="表示">
+          <button type="button" class="tab" role="tab" data-mode="training" aria-selected="true">トレーニング</button>
+          <button type="button" class="tab" role="tab" data-mode="table" aria-selected="false">早見表</button>
         </div>
       </div>
 
@@ -488,14 +496,16 @@
         outs:allSuits(a+1).concat(allSuits(a-4)),
         label:rankLabel(a+1) + "×4枚 ＋ " + rankLabel(a-4) + "×4枚" };
     }
-    function scOesdWide(){
-      /* ダブルガット形も8アウツのためオープンエンドとして扱う */
+    function scDoubleBelly(){
+      /* ガットショットが2つあるダブルベリー。出題時は4枚連続のオープンエンドと区別する。
+         アウツ数はオープンエンドと同じ8枚のため、早見表の代表例はオープンエンドのまま */
       var p = pick([7,8,9,10]), s = suits4();
-      return { name:"オープンエンド", expected:8, note:BELOW_NOTE,
+      return { name:"ダブルベリー", expected:8,
+        note:"オープンエンドと同じ8アウツです。" + BELOW_NOTE,
         hand:[C(p+1,s[0]), C(p-1,s[1])],
         board:[C(p+3,s[2]), C(p,s[3]), C(p-3,s[0])],
         outs:allSuits(p+2).concat(allSuits(p-2)),
-        label:rankLabel(p+2) + "×4枚 ＋ " + rankLabel(p-2) + "×4枚" };
+        label:rankLabel(p+2) + "×4枚 ＋ " + rankLabel(p-2) + "×4枚（ガットショット×2）" };
     }
     function scGut(){
       var p = pick([9,10,11,12]), s = suits4();
@@ -692,7 +702,7 @@
       { fn:scOver2, name:"2オーバー", group:"basic" },
       { fn:scGutOver, name:"ガットショット＋1オーバー", group:"basic" },
       { fn:scOesd, name:"オープンエンド（OESD）", group:"basic" },
-      { fn:scOesdWide, name:"オープンエンド", group:"basic" },
+      { fn:scDoubleBelly, name:"ダブルベリー", group:"basic" },
       { fn:scFlush, name:"フラッシュドロー", group:"basic" },
       { fn:scPairGut, name:"ワンペア＋ガットショット＋1オーバー", group:"advanced" },
       { fn:scGutOver2, name:"ガットショット＋2オーバー", group:"advanced" },
@@ -1004,7 +1014,7 @@
       { id:"random", label:"ランダム", icon:formatIcon("suit-red",
           '<path d="M12 2.8 18.4 12 12 21.2 5.6 12z"/>') }
     ];
-    var mode = "choice";
+    var tab = "training";
     var trainingMode = "choice";
     var format = "basic";
     var phase = "start"; /* start | question | review */
@@ -1076,12 +1086,6 @@
       else if (phase === "review") showReview(reviewPartial);
       else showStart();
     }
-    function restoreMode(m){
-      trainingMode = m;
-      format = states[m].selected || "basic";
-      loadCombo(m, format);
-      renderPhase();
-    }
     function isComplete(e){
       return e.revealed;
     }
@@ -1093,6 +1097,14 @@
         return deckIncomplete(comboInfo(f.id).deck);
       });
       startView.innerHTML =
+        '<p class="setting-label">モード</p>' +
+        '<div class="segment" role="group" aria-label="モード">' +
+          '<button type="button" class="segment-btn" data-training-mode="choice"' +
+            ' aria-pressed="' + (trainingMode === "choice") + '">4択モード</button>' +
+          '<button type="button" class="segment-btn" data-training-mode="flash"' +
+            ' aria-pressed="' + (trainingMode === "flash") + '">暗記モード</button>' +
+        '</div>' +
+        '<p class="setting-label">問題形式</p>' +
         '<div class="format-list" role="group" aria-label="問題形式">' + FORMATS.map(function(f){
           var info = comboInfo(f.id);
           var infoResumable = deckIncomplete(info.deck);
@@ -1288,6 +1300,20 @@
     document.getElementById("qcard").addEventListener("click", function(ev){
       if (ev.target.closest("#start-btn")){ startCycle(false); return; }
       if (ev.target.closest("#restart-btn")){ startCycle(true); return; }
+      var modeBtn = ev.target.closest("[data-training-mode]");
+      if (modeBtn && phase === "start"){
+        var nextMode = modeBtn.getAttribute("data-training-mode");
+        if (nextMode !== trainingMode){
+          /* モード×形式ごとの進捗は保持したまま、スタート画面で切り替える */
+          saveState();
+          trainingMode = nextMode;
+          format = states[trainingMode].selected || "basic";
+          loadCombo(trainingMode, format);
+          showStart();
+          window.scrollTo({ top: 0 });
+        }
+        return;
+      }
       var formatCard = ev.target.closest(".format-card");
       if (formatCard && phase === "start"){
         var nextFormat = formatCard.getAttribute("data-format");
@@ -1341,15 +1367,15 @@
         document.getElementById("sub-call").hidden = sub !== "call";
       });
     });
-    document.querySelectorAll(".tabbar .tab").forEach(function(tab){
-      tab.addEventListener("click", function(){
-        var next = tab.getAttribute("data-mode");
-        if (next === mode) return;
+    document.querySelectorAll(".tabbar .tab").forEach(function(tabEl){
+      tabEl.addEventListener("click", function(){
+        var next = tabEl.getAttribute("data-mode");
+        if (next === tab) return;
         document.querySelectorAll(".tabbar .tab").forEach(function(t){
-          t.setAttribute("aria-selected", String(t === tab));
+          t.setAttribute("aria-selected", String(t === tabEl));
         });
+        tab = next;
         if (next === "table"){
-          mode = "table";
           document.body.classList.remove("quiz-active", "bottombar-active", "bottombar-tall");
           document.getElementById("qcard").hidden = true;
           document.getElementById("table-view").hidden = false;
@@ -1358,18 +1384,13 @@
         }
         document.getElementById("table-view").hidden = true;
         document.getElementById("qcard").hidden = false;
-        mode = next;
-        if (next !== trainingMode){
-          saveState();
-          restoreMode(next);
-          window.scrollTo({ top: 0 });
-        } else {
-          renderPhase();
-        }
+        /* トレーニング側は離れた画面（スタート／問題／振り返り）のまま戻る */
+        renderPhase();
+        window.scrollTo({ top: 0 });
       });
     });
     document.addEventListener("keydown", function(ev){
-      if (ev.target !== document.body || mode === "table") return;
+      if (ev.target !== document.body || tab === "table") return;
       if (phase === "question" && ev.key === "ArrowLeft"){ goBack(); return; }
       if (phase === "question" && ev.key === "ArrowRight"){ goNext(); return; }
       if (phase === "question" && !entry().revealed && trainingMode === "choice" &&

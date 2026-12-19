@@ -501,14 +501,17 @@
         outs:allSuits(a+1).concat(allSuits(a-4)),
         label:rankLabel(a+1) + "×4枚 ＋ " + rankLabel(a-4) + "×4枚" };
     }
-    function scOesdWide(){
-      /* ダブルガット形も8アウツのためオープンエンドとして扱う */
+    function scDoubleBelly(){
+      /* ガットショットが2つあるダブルベリー。出題時は4枚連続の
+         オープンエンドと区別する（どちらも8アウツで数値は同じ。
+         早見表の代表例はオープンエンドのまま） */
       var p = pick([7,8,9,10]), s = suits4();
-      return { name:"オープンエンド", expected:8, note:BELOW_NOTE,
+      return { name:"ダブルベリー", expected:8,
+        note:"ガットショットが2つある形です。アウツ数はオープンエンドと同じ8枚です。" + BELOW_NOTE,
         hand:[C(p+1,s[0]), C(p-1,s[1])],
         board:[C(p+3,s[2]), C(p,s[3]), C(p-3,s[0])],
         outs:allSuits(p+2).concat(allSuits(p-2)),
-        label:rankLabel(p+2) + "×4枚 ＋ " + rankLabel(p-2) + "×4枚" };
+        label:rankLabel(p+2) + "×4枚 ＋ " + rankLabel(p-2) + "×4枚（ガットショット2つ）" };
     }
     function scGut(){
       var p = pick([9,10,11,12]), s = suits4();
@@ -705,7 +708,7 @@
       { fn:scOver2, name:"2オーバー", group:"basic", outs:6 },
       { fn:scGutOver, name:"ガットショット＋1オーバー", group:"basic", outs:7 },
       { fn:scOesd, name:"オープンエンド（OESD）", group:"basic", outs:8 },
-      { fn:scOesdWide, name:"オープンエンド", group:"basic", outs:8 },
+      { fn:scDoubleBelly, name:"ダブルベリー", group:"basic", outs:8 },
       { fn:scFlush, name:"フラッシュドロー", group:"basic", outs:9 },
       { fn:scPairGut, name:"ワンペア＋ガットショット＋1オーバー", group:"advanced", outs:9 },
       { fn:scGutOver2, name:"ガットショット＋2オーバー", group:"advanced", outs:10 },
@@ -802,7 +805,8 @@
     }
     /* 判定：完成率（フロップ＝2枚／ターン＝次の1枚）と必要勝率の比較。
        どちらも早見表と同じ丸め（整数%）で比べ、完成率が必要勝率以上ならコール */
-    var BETS = [25, 33, 50, 75, 100, 150];
+    /* 出題するベットサイズ（BETS）はコール早見表（CALL_ROWS）の行から取る。
+       早見表に載っていないサイズ（25%など）は出題しない。定義は CALL_ROWS の直後 */
     function requiredPct(bet){ return Math.round(bet / (100 + 2 * bet) * 100); }
     function equityPct(outs, street){
       var st = stats(outs);
@@ -961,6 +965,9 @@
       { bet:150, need:38, flop:10, flopEx:"ガットショット＋<wbr>2オーバー",
         turn:15, turnSuffix:"枚でも不足", turnEx:"メイドハンド判断" }
     ];
+    /* 出題ベットサイズはコール早見表に載っている33／50／75／100／150%のみ。
+       表の行から取ることで、早見表にないサイズ（25%など）が混ざらないようにする */
+    var BETS = CALL_ROWS.map(function(r){ return r.bet; });
     function otNumCell(value){
       /* 早見表の数値セルは色なし（白基調・数字のみ）。
          表はCSSグリッド（div）で組み、枠幅100%に確実に広げる */
